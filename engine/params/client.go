@@ -18,8 +18,10 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -154,7 +156,10 @@ type Refused struct {
 type Incompatible struct{ Theirs string }
 
 // Unavailable — молчат ВСЕ адреса. Только здесь «API недоступен».
-type Unavailable struct{ Why string }
+type Unavailable struct {
+	Why              string
+	BeforeConnection bool
+}
 
 func (Ok) isResult()           {}
 func (Refused) isResult()      {}
@@ -199,12 +204,26 @@ func (c *Client) CallMethod(ctx context.Context, method, path string, query map[
 				attemptCtx, cancelAttempt = context.WithTimeout(ctx, share)
 			}
 		}
-		r := c.one(attemptCtx, a, method, path, params)
+		attemptClient := c
+		if method != http.MethodGet && method != http.MethodHead && i < len(addresses)-1 {
+			// Reserve time for subsequent addresses during connection setup.
+			// TCP/DNS and TLS each get
+			// at most half of this endpoint's remaining time share.
+			if deadline, ok := ctx.Deadline(); ok {
+				cap := time.Until(deadline) / time.Duration(2*(len(addresses)-i))
+				if cap > 0 && cap < c.cfg.ConnectTimeout {
+					cfg := c.cfg
+					cfg.ConnectTimeout = cap
+					attemptClient = &Client{cfg: cfg}
+				}
+			}
+		}
+		r := attemptClient.one(attemptCtx, a, method, path, params)
 		cancelAttempt()
 		if u, ok := r.(Unavailable); ok {
 			// A timed-out mutation may already have succeeded remotely.
 			// Do not repeat it against another address without idempotency.
-			if method != http.MethodGet && method != http.MethodHead {
+			if method != http.MethodGet && method != http.MethodHead && !u.BeforeConnection {
 				return u
 			}
 			lastWhy = u.Why
@@ -355,11 +374,13 @@ func (c *Client) one(ctx context.Context, a Address, method, path string, params
 		req.Header.Set("X-Meridian-Platform", p)
 	}
 
+	var connected atomic.Bool
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{GotConn: func(httptrace.GotConnInfo) { connected.Store(true) }}))
 	resp, err := c.httpClient(a).Do(req)
 	if err != nil {
 		// Сюда же приходит и провал пина: для человека это «не
 		// дозвонились», сервер «не тот» всё равно что сервера нет.
-		return Unavailable{Why: scrubErr(err)}
+		return Unavailable{Why: scrubErr(err), BeforeConnection: !connected.Load()}
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
