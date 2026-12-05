@@ -1699,7 +1699,7 @@ func (s *session) auth(
 			// ключ), а не blocked-relay. Провал ОТПЕЧАТКА на DTLS и
 			// негодный msg2 — другое: там шлюз ответил, но не тем, и это
 			// остаётся errGatewayNotAuthentic ниже.
-			return "", errAuthSilent
+			return "", classifyAuthRead("noise", err)
 		}
 		if _, err := ni.readMsg2(buf[:n]); err != nil {
 			return "", errGatewayNotAuthentic
@@ -1779,7 +1779,7 @@ func (s *session) auth(
 			if skipped > 0 {
 				s.logf("ответа на AUTH нет, встречных пакетов отброшено %d", skipped)
 			}
-			return "", fmt.Errorf("%w: %v", errAuthSilent, err)
+			return "", classifyAuthRead("auth", err)
 		}
 		raw := buf[:n]
 		var cand string

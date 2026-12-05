@@ -62,7 +62,7 @@ func (h *helper) broadcast(t core.ControlMessageType, p any) error {
 		failure := ""
 		if original, ok := p.(core.ControlErrorPayload); ok {
 			switch original.Failure {
-			case core.FailureAPIUnavailable, core.FailureSystemDNSUnavailable, "network", "refused", "resolve", "silent", "blocked", "blocked-nolinks", "blocked-linksdead", "blocked-captcha", "blocked-links", "blocked-relay", "unknown":
+			case core.FailureAPIUnavailable, core.FailureSystemDNSUnavailable, "network", "refused", "resolve", "silent", "silent-noise-eof", "silent-noise-reset", "silent-noise-timeout", "silent-noise-other", "silent-auth-eof", "silent-auth-reset", "silent-auth-timeout", "silent-auth-other", "blocked", "blocked-nolinks", "blocked-linksdead", "blocked-captcha", "blocked-links", "blocked-relay", "unknown":
 				failure = original.Failure
 			}
 		}
@@ -151,7 +151,7 @@ func (h *helper) serve(n net.Conn, uid uint32) {
 			h.mu.Unlock()
 			lines := []string{"Подробный журнал службы недоступен."}
 			switch failure {
-			case core.FailureAPIUnavailable, core.FailureSystemDNSUnavailable, "network", "refused", "resolve", "silent", "blocked", "blocked-nolinks", "blocked-linksdead", "blocked-captcha", "blocked-links", "blocked-relay", "unknown":
+			case core.FailureAPIUnavailable, core.FailureSystemDNSUnavailable, "network", "refused", "resolve", "silent", "silent-noise-eof", "silent-noise-reset", "silent-noise-timeout", "silent-noise-other", "silent-auth-eof", "silent-auth-reset", "silent-auth-timeout", "silent-auth-other", "blocked", "blocked-nolinks", "blocked-linksdead", "blocked-captcha", "blocked-links", "blocked-relay", "unknown":
 				lines = append(lines, "Последняя категория ошибки: "+failure)
 			}
 			_ = c.send(core.ControlLogs, core.ControlLogsPayload{Lines: lines})

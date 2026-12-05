@@ -2,8 +2,40 @@ package engine
 
 import (
 	"errors"
+	"io"
+	"net"
 	"sync/atomic"
+	"syscall"
 )
+
+// authReadFailure contains only an allowlisted stage and error class; the
+// underlying transport error can include addresses and is never retained.
+type authReadFailure struct{ stage, category string }
+
+func (e *authReadFailure) Error() string { return "gateway response unavailable" }
+func (e *authReadFailure) Unwrap() error { return errAuthSilent }
+
+func classifyAuthRead(stage string, err error) error {
+	category := "other"
+	var nerr net.Error
+	switch {
+	case errors.Is(err, io.EOF):
+		category = "eof"
+	case errors.Is(err, syscall.ECONNRESET):
+		category = "reset"
+	case errors.As(err, &nerr) && nerr.Timeout():
+		category = "timeout"
+	}
+	return &authReadFailure{stage: stage, category: category}
+}
+
+func silentCategory(err error) string {
+	var e *authReadFailure
+	if errors.As(err, &e) && (e.stage == "noise" || e.stage == "auth") {
+		return "silent-" + e.stage + "-" + e.category
+	}
+	return FailSilent
+}
 
 // ПРИЧИНА ОТКАЗА ПОДКЛЮЧЕНИЯ — ОДНИМ КОДОМ, ДЛЯ ЧЕЛОВЕКА.
 //
@@ -84,12 +116,12 @@ func (s *session) failureKind(err error) string {
 
 	// Через релей сервер промолчал на AUTH — путь до него был, дело в ключе.
 	if s.relayErr != nil && errors.Is(s.relayErr, errAuthSilent) {
-		return FailSilent
+		return silentCategory(s.relayErr)
 	}
 
 	if s.reached.Load() {
 		if errors.Is(err, errAuthSilent) {
-			return FailSilent
+			return silentCategory(err)
 		}
 		return FailUnknown
 	}
