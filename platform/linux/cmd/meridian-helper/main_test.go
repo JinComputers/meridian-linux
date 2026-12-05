@@ -183,6 +183,15 @@ func TestReconnectWaitsForPriorCleanup(t *testing.T) {
 func TestBroadcastFailureNeverExposesRawError(t *testing.T) {
 	for _, tc := range []struct{ input, expected string }{
 		{"resolve", "resolve"},
+		{"silent-noise-eof", "silent-noise-eof"},
+		{"silent-noise-reset", "silent-noise-reset"},
+		{"silent-noise-timeout", "silent-noise-timeout"},
+		{"silent-noise-other", "silent-noise-other"},
+		{"silent-auth-eof", "silent-auth-eof"},
+		{"silent-auth-reset", "silent-auth-reset"},
+		{"silent-auth-timeout", "silent-auth-timeout"},
+		{"silent-auth-other", "silent-auth-other"},
+		{"silent-auth-secret-host", ""},
 		{core.FailureSystemDNSUnavailable, core.FailureSystemDNSUnavailable},
 		{"synthetic-private-value", ""},
 	} {
