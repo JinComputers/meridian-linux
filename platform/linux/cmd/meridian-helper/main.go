@@ -141,6 +141,20 @@ func (h *helper) serve(n net.Conn, uid uint32) {
 		switch env.Type {
 		case core.ControlStatusQuery:
 			_ = h.sendSnapshot(c)
+		case core.ControlLogsQuery:
+			// Report only fixed categories, never process output or error text.
+			h.mu.Lock()
+			failure := ""
+			if h.lastError != nil {
+				failure = h.lastError.Failure
+			}
+			h.mu.Unlock()
+			lines := []string{"Подробный журнал службы недоступен."}
+			switch failure {
+			case core.FailureAPIUnavailable, core.FailureSystemDNSUnavailable, "network", "refused", "resolve", "silent", "blocked", "blocked-nolinks", "blocked-linksdead", "blocked-captcha", "blocked-links", "blocked-relay", "unknown":
+				lines = append(lines, "Последняя категория ошибки: "+failure)
+			}
+			_ = c.send(core.ControlLogs, core.ControlLogsPayload{Lines: lines})
 		case core.ControlDisconnect:
 			h.mu.Lock()
 			cancel := h.cancel

@@ -264,3 +264,41 @@ func TestCleanupFailureSurvivesClientReconnect(t *testing.T) {
 	check()
 	h.shutdown()
 }
+
+func TestLogsQueryDoesNotDiscloseRawErrorsOrChangeState(t *testing.T) {
+	h := &helper{clients: map[*client]bool{}}
+	c := dialTest(t, h)
+	h.mu.Lock()
+	h.lastError = &core.ControlErrorPayload{Code: "synthetic-secret", Message: "synthetic-secret", Failure: "synthetic-secret"}
+	h.mu.Unlock()
+	if err := core.WriteControlMessage(c, core.ControlLogsQuery, nil); err != nil {
+		t.Fatal(err)
+	}
+	msg, err := core.ReadControlMessage(c)
+	if err != nil || msg.Type != core.ControlLogs {
+		t.Fatalf("unexpected response: %v %v", msg.Type, err)
+	}
+	out, err := core.DecodeControlPayload[core.ControlLogsPayload](msg)
+	if err != nil || len(out.Lines) != 1 || out.Lines[0] != "Подробный журнал службы недоступен." {
+		t.Fatalf("unexpected lines: %q, %v", out.Lines, err)
+	}
+	h.mu.Lock()
+	h.lastError.Failure = "blocked-nolinks"
+	h.mu.Unlock()
+	if err := core.WriteControlMessage(c, core.ControlLogsQuery, nil); err != nil {
+		t.Fatal(err)
+	}
+	msg, err = core.ReadControlMessage(c)
+	if err != nil || msg.Type != core.ControlLogs {
+		t.Fatalf("unexpected response: %v %v", msg.Type, err)
+	}
+	out, err = core.DecodeControlPayload[core.ControlLogsPayload](msg)
+	if err != nil || len(out.Lines) != 2 || out.Lines[1] != "Последняя категория ошибки: blocked-nolinks" {
+		t.Fatalf("unexpected lines: %q, %v", out.Lines, err)
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.lastError == nil || h.lastError.Code != "synthetic-secret" {
+		t.Fatal("query modified error state")
+	}
+}
