@@ -1,3 +1,9 @@
+meridian-vpn (0.0.1~preview6) UNRELEASED; urgency=low
+
+  * Add privacy-preserving connection failure stage diagnostics.
+
+ -- JinComputers <45369574+JinComputers@users.noreply.github.com>  Sun, 06 Dec 2026 08:00:00 +0000
+
 meridian-vpn (0.0.1~preview5) UNRELEASED; urgency=low
 
   * Report silent relay handshake failures without exposing details.
