@@ -73,7 +73,11 @@ func (h *helper) broadcast(t core.ControlMessageType, p any) error {
 	}
 	if t == core.ControlError {
 		failure := ""
+		diagnostic := ""
 		if original, ok := p.(core.ControlErrorPayload); ok {
+			if safeRungFailure(original.Diagnostic) {
+				diagnostic = original.Diagnostic
+			}
 			if safeRungFailure(original.Failure) {
 				failure = original.Failure
 			}
@@ -89,7 +93,7 @@ func (h *helper) broadcast(t core.ControlMessageType, p any) error {
 				code = "cleanup_failed"
 			}
 		}
-		p = core.ControlErrorPayload{Code: code, Message: "Не удалось подключиться", Failure: failure}
+		p = core.ControlErrorPayload{Code: code, Message: "Не удалось подключиться", Failure: failure, Diagnostic: diagnostic}
 	}
 	h.mu.Lock()
 	if t == core.ControlState {
@@ -161,13 +165,17 @@ func (h *helper) serve(n net.Conn, uid uint32) {
 			// Report only fixed categories, never process output or error text.
 			h.mu.Lock()
 			failure := ""
+			diagnostic := ""
 			if h.lastError != nil {
 				failure = h.lastError.Failure
+				diagnostic = h.lastError.Diagnostic
 			}
 			h.mu.Unlock()
 			lines := []string{"Подробный журнал службы недоступен."}
 			if safeRungFailure(failure) {
 				lines = append(lines, "Выбранная ошибка обмена (локальная ступень): "+failure)
+			} else if safeRungFailure(diagnostic) {
+				lines = append(lines, "Выбранная ошибка обмена (локальная ступень): "+diagnostic)
 			}
 			switch failure {
 			case core.FailureAPIUnavailable, core.FailureSystemDNSUnavailable, "network", "refused", "resolve", "silent", "silent-noise-eof", "silent-noise-reset", "silent-noise-timeout", "silent-noise-other", "silent-auth-eof", "silent-auth-reset", "silent-auth-timeout", "silent-auth-other", "blocked", "blocked-nolinks", "blocked-linksdead", "blocked-captcha", "blocked-links", "blocked-relay", "unknown":

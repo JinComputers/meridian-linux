@@ -98,7 +98,7 @@ func (RealEngine) Start(ctx context.Context, cfg EngineConfig, tun PacketFlow) (
 		// его только следующий engine.Connect). Позже, в RunControlConnect,
 		// спрашивать нельзя: если Connect сорвался до движка (/v1/params,
 		// TUN), движок не звался и код остался бы от прошлой попытки.
-		err = &EngineStartError{Failure: engine.FailureKind(), Err: err}
+		err = &EngineStartError{Failure: engine.FailureKind(), Diagnostic: engine.FailureDiagnostic(err), Err: err}
 	}
 	if h == nil {
 		// Без этой проверки типизированный nil *desktop.Handle,
@@ -129,8 +129,9 @@ func (r realHandle) SpeedProbe() (int32, int64, int32) {
 // кладёт в ControlErrorPayload.Failure — по нему интерфейс выбирает текст
 // для человека (docs/desktop-design.md кота 3, раздел 4).
 type EngineStartError struct {
-	Failure string
-	Err     error
+	Failure    string
+	Diagnostic string
+	Err        error
 }
 
 func (e *EngineStartError) Error() string { return e.Err.Error() }

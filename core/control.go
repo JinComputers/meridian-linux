@@ -271,6 +271,8 @@ type ControlErrorPayload struct {
 	// Совместимое добавление — версия протокола та же. Кроме кодов
 	// движка — FailureAPIUnavailable (свой, ставит core).
 	Failure string `json:"failure,omitempty"`
+	// Diagnostic is a safe, allowlisted description of an individual attempt.
+	Diagnostic string `json:"diagnostic,omitempty"`
 }
 
 // FailureAPIUnavailable — /v1/params не ответил ни по одному адресу

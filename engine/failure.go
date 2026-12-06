@@ -79,6 +79,18 @@ func silentCategory(err error) string {
 	return FailSilent
 }
 
+// FailureDiagnostic returns a bounded description of a selected exchange
+// failure, independently of the overall ladder classification. In particular,
+// a missing relay link must not erase evidence from a direct Noise attempt.
+func FailureDiagnostic(err error) string {
+	var read *authReadFailure
+	var rung *rungFailure
+	if errors.As(err, &read) && errors.As(err, &rung) {
+		return silentCategory(err)
+	}
+	return ""
+}
+
 // ПРИЧИНА ОТКАЗА ПОДКЛЮЧЕНИЯ — ОДНИМ КОДОМ, ДЛЯ ЧЕЛОВЕКА.
 //
 // Текст ошибки Connect говорит, КАК упала последняя ступень. Человеку нужно

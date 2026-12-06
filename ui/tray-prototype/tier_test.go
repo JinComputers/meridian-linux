@@ -36,7 +36,7 @@ func TestFailureTextTierRelay(t *testing.T) {
 
 func TestNoLinksText(t *testing.T) {
 	const path = "«Настройки → Обход белых списков»"
-	if got := noLinksText(false, path); !strings.Contains(got, "DION") || !strings.Contains(got, "ссылок на звонки VK") || strings.Contains(strings.ToLower(got), "хеш") {
+	if got := noLinksText(false, path); !strings.Contains(got, "DION") || !strings.Contains(got, "VK") || strings.Contains(strings.ToLower(got), "хеш") {
 		t.Errorf("премиум: %q", got)
 	}
 	if got := noLinksText(true, path); strings.Contains(got, "DION") || strings.Contains(strings.ToLower(got), "хеш") {

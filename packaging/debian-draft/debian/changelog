@@ -1,3 +1,10 @@
+meridian-vpn (0.0.1~preview7) UNRELEASED; urgency=low
+
+  * Preserve selected exchange diagnostics when relay setup fails.
+  * Avoid unsupported claims about the cause of connection errors.
+
+ -- JinComputers <45369574+JinComputers@users.noreply.github.com>  Sun, 06 Dec 2026 14:00:00 +0000
+
 meridian-vpn (0.0.1~preview6) UNRELEASED; urgency=low
 
   * Add privacy-preserving connection failure stage diagnostics.

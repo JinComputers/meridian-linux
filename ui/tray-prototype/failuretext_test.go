@@ -21,7 +21,7 @@ func TestFailureTextNoRepeat(t *testing.T) {
 		{core.ControlErrorPayload{Code: core.ControlErrConnectFailed, Failure: "resolve"}, "Адрес сервера не находится, проверьте интернет"},
 		{core.ControlErrorPayload{Code: core.ControlErrConnectFailed, Failure: core.FailureSystemDNSUnavailable}, "Не удалось безопасно настроить DNS. Проверьте, что systemd-resolved запущен и системный DNS использует 127.0.0.53; затем повторите подключение."},
 		{core.ControlErrorPayload{Code: core.ControlErrConnectFailed, Message: "Connect: движок: лестница пройдена без успеха, последняя ошибка: сервер не подтвердил подлинность, пароль не отправлен", Failure: "blocked-relay"}, "Сервер недоступен из этой сети ни напрямую, ни через ВК-звонок. " + retryHint + "Не помогло — попробуйте другую сеть (например, Wi-Fi) или повторите позже"},
-		{core.ControlErrorPayload{Code: core.ControlErrConnectFailed, Message: "Connect: движок: лестница пройдена без успеха, последняя ошибка: шлюз не ответил на проверку подлинности", Failure: "silent"}, "Сервер не узнал ключ. Если ключ получен только что — подождите минуту и подключитесь снова"},
+		{core.ControlErrorPayload{Code: core.ControlErrConnectFailed, Message: "Connect: движок: лестница пройдена без успеха, последняя ошибка: шлюз не ответил на проверку подлинности", Failure: "silent"}, "Сервер не ответил при подключении. Попробуйте ещё раз или другую сеть; если ошибка повторяется, отправьте отчёт диагностики."},
 		{core.ControlErrorPayload{Code: core.ControlErrConnectFailed, Message: "FATAL_AUTH", Failure: "refused"}, "Не удалось подключиться: ключ не принят сервером"},
 	}
 	for _, c := range cases {

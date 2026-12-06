@@ -306,7 +306,8 @@ func TestLogsQueryDoesNotDiscloseRawErrorsOrChangeState(t *testing.T) {
 		t.Fatalf("unexpected lines: %q, %v", out.Lines, err)
 	}
 	h.mu.Lock()
-	h.lastError.Failure = "silent-noise-eof-rA-tcp-p443"
+	h.lastError.Failure = "blocked-nolinks"
+	h.lastError.Diagnostic = "silent-noise-eof-rA-tcp-p443"
 	h.mu.Unlock()
 	if err := core.WriteControlMessage(c, core.ControlLogsQuery, nil); err != nil {
 		t.Fatal(err)
@@ -316,7 +317,7 @@ func TestLogsQueryDoesNotDiscloseRawErrorsOrChangeState(t *testing.T) {
 		t.Fatalf("unexpected response: %v %v", msg.Type, err)
 	}
 	out, err = core.DecodeControlPayload[core.ControlLogsPayload](msg)
-	if err != nil || len(out.Lines) != 2 || out.Lines[1] != "Выбранная ошибка обмена (локальная ступень): silent-noise-eof-rA-tcp-p443" {
+	if err != nil || len(out.Lines) != 3 || out.Lines[1] != "Выбранная ошибка обмена (локальная ступень): silent-noise-eof-rA-tcp-p443" || out.Lines[2] != "Последняя категория ошибки: blocked-nolinks" {
 		t.Fatalf("unexpected lines: %q, %v", out.Lines, err)
 	}
 	h.mu.Lock()
@@ -338,5 +339,21 @@ func TestSafeRungFailure(t *testing.T) {
 		if got := safeRungFailure(tc.s); got != tc.ok {
 			t.Errorf("%q: %v", tc.s, got)
 		}
+	}
+}
+
+func TestBroadcastKeepsOnlySafeDiagnostic(t *testing.T) {
+	h := &helper{}
+	if err := h.broadcast(core.ControlError, core.ControlErrorPayload{Failure: "blocked-nolinks", Diagnostic: "silent-noise-eof-rA-tcp-p443"}); err != nil {
+		t.Fatal(err)
+	}
+	if h.lastError == nil || h.lastError.Failure != "blocked-nolinks" || h.lastError.Diagnostic != "silent-noise-eof-rA-tcp-p443" {
+		t.Fatalf("unexpected result: %#v", h.lastError)
+	}
+	if err := h.broadcast(core.ControlError, core.ControlErrorPayload{Failure: "blocked-nolinks", Diagnostic: "silent-noise-eof-rA-tcp-p443 secret"}); err != nil {
+		t.Fatal(err)
+	}
+	if h.lastError.Diagnostic != "" {
+		t.Fatal("unsafe diagnostic retained")
 	}
 }

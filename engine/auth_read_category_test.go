@@ -37,3 +37,17 @@ func TestSilentRungDoesNotExposeCandidate(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestFailureDiagnosticSurvivesRelayClassification(t *testing.T) {
+	err := fmt.Errorf("ladder error: %w", annotateRung(classifyAuthRead("noise", io.EOF), candidate{name: "A", host: "secret", port: 443, transport: transTCP}))
+	s := &session{hadRelay: true, relayErr: errVKNoHashes}
+	if got := s.failureKind(err); got != FailBlockedNoLinks {
+		t.Fatal(got)
+	}
+	if got := FailureDiagnostic(err); got != "silent-noise-eof-rA-tcp-p443" {
+		t.Fatal(got)
+	}
+	if got := FailureDiagnostic(errors.New("secret")); got != "" {
+		t.Fatal(got)
+	}
+}
