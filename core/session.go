@@ -789,6 +789,7 @@ func RunControlConnect(
 		var se *EngineStartError
 		failure := ""
 		diagnostic := ""
+		attempts := ""
 		var pe *ParamsError
 		switch {
 		case errors.Is(err, ErrSystemDNSUnavailable):
@@ -796,10 +797,11 @@ func RunControlConnect(
 		case errors.As(err, &se):
 			failure = se.Failure
 			diagnostic = se.Diagnostic
+			attempts = se.Attempts
 		case errors.As(err, &pe) && pe.Kind == ParamsKindUnavailable:
 			failure = FailureAPIUnavailable
 		}
-		_ = send(ControlError, ControlErrorPayload{Code: ControlErrConnectFailed, Message: err.Error(), Failure: failure, Diagnostic: diagnostic})
+		_ = send(ControlError, ControlErrorPayload{Code: ControlErrConnectFailed, Message: err.Error(), Failure: failure, Diagnostic: diagnostic, Attempts: attempts})
 		return err
 	}
 	_ = send(ControlState, ControlStatePayload{Connected: false, Reconnects: *reconnects})

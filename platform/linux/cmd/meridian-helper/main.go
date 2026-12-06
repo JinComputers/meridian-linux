@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"regexp"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -19,6 +20,20 @@ import (
 	"github.com/JinComputers/meridian-desktop/core"
 	linux "github.com/JinComputers/meridian-desktop/platform/linux"
 )
+
+var safeAttemptPattern = regexp.MustCompile(`^transport-(timeout|refused|reset|other)-r([A-Z]|unknown)-(udp|dtls|tcp|tls|relay)-p([0-9]{1,5})$`)
+
+func safeAttempt(s string) bool {
+	if safeRungFailure(s) {
+		return true
+	}
+	m := safeAttemptPattern.FindStringSubmatch(s)
+	if m == nil {
+		return false
+	}
+	p, err := strconv.Atoi(m[4])
+	return err == nil && p >= 0 && p <= 65535 && strconv.Itoa(p) == m[4]
+}
 
 var safeRungFailurePattern = regexp.MustCompile(`^silent-(noise|auth)-(eof|reset|timeout|other)-r([A-Z]|unknown)-(udp|dtls|tcp|tls|relay)-p([0-9]{1,5})$`)
 
@@ -74,7 +89,15 @@ func (h *helper) broadcast(t core.ControlMessageType, p any) error {
 	if t == core.ControlError {
 		failure := ""
 		diagnostic := ""
+		attempts := ""
 		if original, ok := p.(core.ControlErrorPayload); ok {
+			var good []string
+			for _, item := range strings.Split(original.Attempts, "\n") {
+				if len(good) < 32 && safeAttempt(item) {
+					good = append(good, item)
+				}
+			}
+			attempts = strings.Join(good, "\n")
 			if safeRungFailure(original.Diagnostic) {
 				diagnostic = original.Diagnostic
 			}
@@ -93,7 +116,7 @@ func (h *helper) broadcast(t core.ControlMessageType, p any) error {
 				code = "cleanup_failed"
 			}
 		}
-		p = core.ControlErrorPayload{Code: code, Message: "Не удалось подключиться", Failure: failure, Diagnostic: diagnostic}
+		p = core.ControlErrorPayload{Code: code, Message: "Не удалось подключиться", Failure: failure, Diagnostic: diagnostic, Attempts: attempts}
 	}
 	h.mu.Lock()
 	if t == core.ControlState {
@@ -166,9 +189,11 @@ func (h *helper) serve(n net.Conn, uid uint32) {
 			h.mu.Lock()
 			failure := ""
 			diagnostic := ""
+			attempts := ""
 			if h.lastError != nil {
 				failure = h.lastError.Failure
 				diagnostic = h.lastError.Diagnostic
+				attempts = h.lastError.Attempts
 			}
 			h.mu.Unlock()
 			lines := []string{"Подробный журнал службы недоступен."}
@@ -176,6 +201,11 @@ func (h *helper) serve(n net.Conn, uid uint32) {
 				lines = append(lines, "Выбранная ошибка обмена (локальная ступень): "+failure)
 			} else if safeRungFailure(diagnostic) {
 				lines = append(lines, "Выбранная ошибка обмена (локальная ступень): "+diagnostic)
+			}
+			for _, item := range strings.Split(attempts, "\n") {
+				if safeAttempt(item) {
+					lines = append(lines, "Попытка (локальная ступень): "+item)
+				}
 			}
 			switch failure {
 			case core.FailureAPIUnavailable, core.FailureSystemDNSUnavailable, "network", "refused", "resolve", "silent", "silent-noise-eof", "silent-noise-reset", "silent-noise-timeout", "silent-noise-other", "silent-auth-eof", "silent-auth-reset", "silent-auth-timeout", "silent-auth-other", "blocked", "blocked-nolinks", "blocked-linksdead", "blocked-captcha", "blocked-links", "blocked-relay", "unknown":

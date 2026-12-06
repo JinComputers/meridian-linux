@@ -357,3 +357,33 @@ func TestBroadcastKeepsOnlySafeDiagnostic(t *testing.T) {
 		t.Fatal("unsafe diagnostic retained")
 	}
 }
+
+func TestSafeAttempt(t *testing.T) {
+	for _, tc := range []struct {
+		s    string
+		want bool
+	}{
+		{"transport-timeout-rA-tls-p443", true},
+		{"transport-refused-rZ-tcp-p65535", true},
+		{"silent-noise-eof-rA-tcp-p443", true},
+		{"transport-timeout-rserver.example-tcp-p443", false},
+		{"transport-refused-rA-tcp-p65536", false},
+		{"transport-timeout-rA-tls-p0443", false},
+		{"transport-other-rA-tcp-p443 secret", false},
+	} {
+		if got := safeAttempt(tc.s); got != tc.want {
+			t.Errorf("%q: %v", tc.s, got)
+		}
+	}
+}
+
+func TestBroadcastFiltersAttemptDiagnostics(t *testing.T) {
+	h := &helper{clients: map[*client]bool{}}
+	raw := "transport-refused-rA-tcp-p443\nprivate.example\nsilent-noise-eof-rB-udp-p8443\ntransport-other-rA-tcp-p443 secret"
+	if err := h.broadcast(core.ControlError, core.ControlErrorPayload{Failure: "blocked-nolinks", Attempts: raw}); err != nil {
+		t.Fatal(err)
+	}
+	if h.lastError == nil || h.lastError.Attempts != "transport-refused-rA-tcp-p443\nsilent-noise-eof-rB-udp-p8443" {
+		t.Fatalf("unsafe or missing attempts: %+v", h.lastError)
+	}
+}

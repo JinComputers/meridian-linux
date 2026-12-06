@@ -273,6 +273,7 @@ type ControlErrorPayload struct {
 	Failure string `json:"failure,omitempty"`
 	// Diagnostic is a safe, allowlisted description of an individual attempt.
 	Diagnostic string `json:"diagnostic,omitempty"`
+	Attempts   string `json:"attempts,omitempty"`
 }
 
 // FailureAPIUnavailable — /v1/params не ответил ни по одному адресу

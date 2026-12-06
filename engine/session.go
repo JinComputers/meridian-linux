@@ -374,6 +374,7 @@ var errSessionStopped = errors.New("сессия остановлена во в�
 var errNetworkGone = errors.New("сеть сменилась во время подъёма")
 
 type session struct {
+	attempts attemptCollector
 	identity gatewayIdentity
 	mu       sync.Mutex
 
@@ -1194,6 +1195,9 @@ func (s *session) dialOne(
 ) (string, error) {
 	r, err := s.raise(ctx, gateway, c, password, prot, failDirect, hsBudget)
 	if err != nil {
+		if ctx.Err() == nil {
+			s.attempts.add(c, err)
+		}
 		return "", err
 	}
 	return s.authRung(r, password, deviceID, authBudget)
@@ -1542,6 +1546,9 @@ func (s *session) authRung(r *rung, password, deviceID string, budget time.Durat
 		authCaps(slots, s.sessionGen), needsNK)
 	if err != nil {
 		r.close()
+		if s.ctx.Err() == nil && errors.Is(err, errAuthSilent) {
+			s.attempts.add(r.cand, err)
+		}
 		return "", annotateRung(err, r.cand)
 	}
 

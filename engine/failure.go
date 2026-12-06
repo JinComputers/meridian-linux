@@ -1,10 +1,13 @@
 package engine
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 )
@@ -24,10 +27,7 @@ type rungFailure struct {
 func (e *rungFailure) Error() string { return "gateway response unavailable" }
 func (e *rungFailure) Unwrap() error { return e.err }
 
-func annotateRung(err error, c candidate) error {
-	if !errors.Is(err, errAuthSilent) {
-		return err
-	}
+func rungParts(c candidate) (string, string, int32) {
 	label := "unknown"
 	if len(c.name) == 1 && c.name[0] >= 'A' && c.name[0] <= 'Z' {
 		label = c.name
@@ -46,6 +46,14 @@ func annotateRung(err error, c candidate) error {
 	if port < 1 || port > 65535 {
 		port = 0
 	}
+	return label, transport, port
+}
+
+func annotateRung(err error, c candidate) error {
+	if !errors.Is(err, errAuthSilent) {
+		return err
+	}
+	label, transport, port := rungParts(c)
 	return &rungFailure{err: err, label: label, transport: transport, port: port}
 }
 
@@ -87,6 +95,72 @@ func FailureDiagnostic(err error) string {
 	var rung *rungFailure
 	if errors.As(err, &read) && errors.As(err, &rung) {
 		return silentCategory(err)
+	}
+	return ""
+}
+
+// attemptCollector stores only bounded categories, never error strings or addresses.
+type attemptCollector struct {
+	mu    sync.Mutex
+	items []string
+}
+
+func (a *attemptCollector) add(c candidate, err error) {
+	if err == nil || errors.Is(err, context.Canceled) {
+		return
+	}
+	var ae *authReadFailure
+	category := "transport-other"
+	switch {
+	case errors.As(err, &ae):
+		if (ae.stage != "noise" && ae.stage != "auth") || (ae.category != "eof" && ae.category != "reset" && ae.category != "timeout" && ae.category != "other") {
+			return
+		}
+		category = "silent-" + ae.stage + "-" + ae.category
+	case errors.Is(err, context.DeadlineExceeded):
+		category = "transport-timeout"
+	case errors.Is(err, syscall.ECONNREFUSED):
+		category = "transport-refused"
+	case errors.Is(err, syscall.ECONNRESET):
+		category = "transport-reset"
+	default:
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() {
+			category = "transport-timeout"
+		}
+	}
+	label, transport, port := rungParts(c)
+	value := fmt.Sprintf("%s-r%s-%s-p%d", category, label, transport, port)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, old := range a.items {
+		if old == value {
+			return
+		}
+	}
+	if len(a.items) < 32 {
+		a.items = append(a.items, value)
+	}
+}
+func (a *attemptCollector) snapshot() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return strings.Join(a.items, "\n")
+}
+
+type attemptReportError struct {
+	err    error
+	report string
+}
+
+func (e *attemptReportError) Error() string { return e.err.Error() }
+func (e *attemptReportError) Unwrap() error { return e.err }
+
+// AttemptDiagnostics returns only locally generated bounded diagnostic codes.
+func AttemptDiagnostics(err error) string {
+	var e *attemptReportError
+	if errors.As(err, &e) {
+		return e.report
 	}
 	return ""
 }

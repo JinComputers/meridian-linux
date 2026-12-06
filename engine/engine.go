@@ -180,7 +180,7 @@ func Connect(gateway string, cachedFallback string, ladder *Ladder, password str
 			log.Log("причина отказа: " + kind)
 		}
 		s.stop("")
-		return "", err
+		return "", &attemptReportError{err: err, report: s.attempts.snapshot()}
 	}
 
 	// Слушатель назначается только успешной сессии. О неудаче лестницы

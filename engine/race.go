@@ -433,6 +433,10 @@ func (s *session) race(
 					cancel()
 					return
 				}
+				// A competing winner or external cancellation is not a network failure.
+				if raceCtx.Err() == nil {
+					s.attempts.add(c, err)
+				}
 				s.logf("%s: транспорт не поднялся: %v", c.name, err)
 				errs <- fmt.Errorf("%s: %w", c.name, err)
 				if c.useDTLS && dtlsLeft.Add(-1) == 0 {
