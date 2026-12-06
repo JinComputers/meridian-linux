@@ -11,7 +11,7 @@ override_dh_auto_build:
 	@mkdir -p out
 	CGO_ENABLED=0 go build -ldflags='-buildid=' -o out/meridian-helper ./platform/linux/cmd/meridian-helper
 	cd ui/tray-prototype && CGO_ENABLED=1 go build -tags gtk3 -ldflags='-buildid=' -o ../../out/meridian-vpn .
-	@{ printf 'Source commit: %s\nSource date epoch: %s\n' '$(MERIDIAN_BUILD_COMMIT)' '$(SOURCE_DATE_EPOCH)'; go version; cc --version | head -n 1; pkg-config --modversion gtk+-3.0 webkit2gtk-4.1; sha256sum out/meridian-vpn out/meridian-helper; } > out/build-info.txt
+	@{ printf 'Source commit: %s\nSource date epoch: %s\n' '$(MERIDIAN_BUILD_COMMIT)' '$(SOURCE_DATE_EPOCH)'; go version; cc --version | head -n 1; pkg-config --modversion gtk+-3.0 webkit2gtk-4.1; } > out/build-info.txt
 
 override_dh_auto_install:
 	# dh_install copies the binaries and provenance generated above.
@@ -26,3 +26,7 @@ override_dh_installsystemd:
 # Go emits compressed debug sections that dwz cannot combine.
 override_dh_dwz:
 	@true
+
+override_dh_strip:
+	dh_strip -a
+	cd debian/meridian-vpn && sha256sum usr/libexec/meridian/meridian-vpn usr/libexec/meridian/meridian-helper >> usr/share/doc/meridian-vpn/build-info.txt
