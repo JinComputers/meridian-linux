@@ -236,13 +236,7 @@ func (a *app) report() string {
 	for _, line := range serviceStartupDiagnostics() {
 		b.WriteString(line + "\n")
 	}
-	b.WriteString("\n======== служба ========\n")
-	if len(svc) == 0 {
-		b.WriteString("(лог службы недоступен или пуст)\n")
-	}
-	for _, l := range svc {
-		b.WriteString(l + "\n")
-	}
+	appendServiceReport(&b, svc)
 
 	return exportScrub(b.String(), a.scrubOptions())
 }

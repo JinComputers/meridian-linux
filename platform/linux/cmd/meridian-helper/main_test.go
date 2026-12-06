@@ -306,8 +306,37 @@ func TestLogsQueryDoesNotDiscloseRawErrorsOrChangeState(t *testing.T) {
 		t.Fatalf("unexpected lines: %q, %v", out.Lines, err)
 	}
 	h.mu.Lock()
+	h.lastError.Failure = "silent-noise-eof-rA-tcp-p443"
+	h.mu.Unlock()
+	if err := core.WriteControlMessage(c, core.ControlLogsQuery, nil); err != nil {
+		t.Fatal(err)
+	}
+	msg, err = core.ReadControlMessage(c)
+	if err != nil || msg.Type != core.ControlLogs {
+		t.Fatalf("unexpected response: %v %v", msg.Type, err)
+	}
+	out, err = core.DecodeControlPayload[core.ControlLogsPayload](msg)
+	if err != nil || len(out.Lines) != 2 || out.Lines[1] != "Выбранная ошибка обмена (локальная ступень): silent-noise-eof-rA-tcp-p443" {
+		t.Fatalf("unexpected lines: %q, %v", out.Lines, err)
+	}
+	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.lastError == nil || h.lastError.Code != "synthetic-secret" {
 		t.Fatal("query modified error state")
+	}
+}
+
+func TestSafeRungFailure(t *testing.T) {
+	for _, tc := range []struct {
+		s  string
+		ok bool
+	}{
+		{"silent-noise-eof-rA-tcp-p443", true}, {"silent-auth-timeout-runknown-relay-p0", true},
+		{"silent-noise-eof-rA-tcp-p65536", false}, {"silent-noise-eof-rA-tcp-p0443", false},
+		{"silent-noise-eof-rprivate-host-tcp-p443", false}, {"silent-noise-eof-rA-tcp-p443 secret", false},
+	} {
+		if got := safeRungFailure(tc.s); got != tc.ok {
+			t.Errorf("%q: %v", tc.s, got)
+		}
 	}
 }

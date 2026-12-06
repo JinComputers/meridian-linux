@@ -10,6 +10,8 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"regexp"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
@@ -17,6 +19,17 @@ import (
 	"github.com/JinComputers/meridian-desktop/core"
 	linux "github.com/JinComputers/meridian-desktop/platform/linux"
 )
+
+var safeRungFailurePattern = regexp.MustCompile(`^silent-(noise|auth)-(eof|reset|timeout|other)-r([A-Z]|unknown)-(udp|dtls|tcp|tls|relay)-p([0-9]{1,5})$`)
+
+func safeRungFailure(s string) bool {
+	m := safeRungFailurePattern.FindStringSubmatch(s)
+	if m == nil {
+		return false
+	}
+	p, err := strconv.Atoi(m[5])
+	return err == nil && p >= 0 && p <= 65535 && strconv.Itoa(p) == m[5]
+}
 
 type client struct {
 	conn net.Conn
@@ -61,6 +74,9 @@ func (h *helper) broadcast(t core.ControlMessageType, p any) error {
 	if t == core.ControlError {
 		failure := ""
 		if original, ok := p.(core.ControlErrorPayload); ok {
+			if safeRungFailure(original.Failure) {
+				failure = original.Failure
+			}
 			switch original.Failure {
 			case core.FailureAPIUnavailable, core.FailureSystemDNSUnavailable, "network", "refused", "resolve", "silent", "silent-noise-eof", "silent-noise-reset", "silent-noise-timeout", "silent-noise-other", "silent-auth-eof", "silent-auth-reset", "silent-auth-timeout", "silent-auth-other", "blocked", "blocked-nolinks", "blocked-linksdead", "blocked-captcha", "blocked-links", "blocked-relay", "unknown":
 				failure = original.Failure
@@ -150,6 +166,9 @@ func (h *helper) serve(n net.Conn, uid uint32) {
 			}
 			h.mu.Unlock()
 			lines := []string{"Подробный журнал службы недоступен."}
+			if safeRungFailure(failure) {
+				lines = append(lines, "Выбранная ошибка обмена (локальная ступень): "+failure)
+			}
 			switch failure {
 			case core.FailureAPIUnavailable, core.FailureSystemDNSUnavailable, "network", "refused", "resolve", "silent", "silent-noise-eof", "silent-noise-reset", "silent-noise-timeout", "silent-noise-other", "silent-auth-eof", "silent-auth-reset", "silent-auth-timeout", "silent-auth-other", "blocked", "blocked-nolinks", "blocked-linksdead", "blocked-captcha", "blocked-links", "blocked-relay", "unknown":
 				lines = append(lines, "Последняя категория ошибки: "+failure)

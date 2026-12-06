@@ -26,3 +26,14 @@ func TestAuthReadCategoriesAreSafe(t *testing.T) {
 		}
 	}
 }
+
+func TestSilentRungDoesNotExposeCandidate(t *testing.T) {
+	e := annotateRung(classifyAuthRead("noise", fmt.Errorf("private %w", io.EOF)), candidate{name: "A", host: "private.example", sni: "secret", port: 443, transport: transTCP})
+	if got := silentCategory(e); got != "silent-noise-eof-rA-tcp-p443" {
+		t.Fatal(got)
+	}
+	e = annotateRung(classifyAuthRead("auth", io.EOF), candidate{name: "secret.example", port: 99999})
+	if got := silentCategory(e); got != "silent-auth-eof-runknown-udp-p0" {
+		t.Fatal(got)
+	}
+}

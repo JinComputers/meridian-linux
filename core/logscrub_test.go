@@ -43,3 +43,11 @@ func TestScrubLog(t *testing.T) {
 		}
 	}
 }
+
+func TestScrubLogPreservesSafeRungDiagnostic(t *testing.T) {
+	line := "Выбранная ошибка обмена (локальная ступень): silent-noise-eof-rA-tcp-p443"
+	out := ScrubLog(line, ScrubOptions{})
+	if out != line {
+		t.Fatalf("safe diagnostic changed: %q", out)
+	}
+}

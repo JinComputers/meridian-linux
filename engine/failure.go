@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"sync/atomic"
@@ -11,6 +12,42 @@ import (
 // authReadFailure contains only an allowlisted stage and error class; the
 // underlying transport error can include addresses and is never retained.
 type authReadFailure struct{ stage, category string }
+
+// rungFailure retains only a bounded local ladder label and transport, never
+// candidate host, SNI, VK links, credentials or the underlying error text.
+type rungFailure struct {
+	err              error
+	label, transport string
+	port             int32
+}
+
+func (e *rungFailure) Error() string { return "gateway response unavailable" }
+func (e *rungFailure) Unwrap() error { return e.err }
+
+func annotateRung(err error, c candidate) error {
+	if !errors.Is(err, errAuthSilent) {
+		return err
+	}
+	label := "unknown"
+	if len(c.name) == 1 && c.name[0] >= 'A' && c.name[0] <= 'Z' {
+		label = c.name
+	}
+	transport := "udp"
+	if c.isRelay {
+		transport = "relay"
+	} else if c.transport == transTCP {
+		transport = "tcp"
+	} else if c.transport == transTLS {
+		transport = "tls"
+	} else if c.useDTLS {
+		transport = "dtls"
+	}
+	port := c.port
+	if port < 1 || port > 65535 {
+		port = 0
+	}
+	return &rungFailure{err: err, label: label, transport: transport, port: port}
+}
 
 func (e *authReadFailure) Error() string { return "gateway response unavailable" }
 func (e *authReadFailure) Unwrap() error { return errAuthSilent }
@@ -32,7 +69,12 @@ func classifyAuthRead(stage string, err error) error {
 func silentCategory(err error) string {
 	var e *authReadFailure
 	if errors.As(err, &e) && (e.stage == "noise" || e.stage == "auth") {
-		return "silent-" + e.stage + "-" + e.category
+		base := "silent-" + e.stage + "-" + e.category
+		var rung *rungFailure
+		if errors.As(err, &rung) {
+			return fmt.Sprintf("%s-r%s-%s-p%d", base, rung.label, rung.transport, rung.port)
+		}
+		return base
 	}
 	return FailSilent
 }

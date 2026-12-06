@@ -1542,7 +1542,7 @@ func (s *session) authRung(r *rung, password, deviceID string, budget time.Durat
 		authCaps(slots, s.sessionGen), needsNK)
 	if err != nil {
 		r.close()
-		return "", err
+		return "", annotateRung(err, r.cand)
 	}
 
 	// ПРОВЕРКА ДО ПРИНЯТИЯ. Ступень, которая не несёт трафик, для
