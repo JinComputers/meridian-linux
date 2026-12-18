@@ -1,3 +1,9 @@
+meridian-vpn (0.0.1~preview9) unstable; urgency=medium
+
+  * Send supported transports in ConfirmOrdinaryRouting /v1/params query.
+
+ -- Meridian Release <noreply@jincomputers.local>  Fri, 18 Dec 2026 15:33:00 +0000
+
 meridian-vpn (0.0.1~preview8) unstable; urgency=medium
 
   * Log safe routing confirmation failure diagnostics.

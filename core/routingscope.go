@@ -16,7 +16,7 @@ func KeyFingerprint(key string) string {
 // ConfirmOrdinaryRouting checks the additive routing contract and returns a
 // safe diagnostic reason when confirmation fails (without secrets or keys).
 func ConfirmOrdinaryRouting(ctx context.Context, client *params.Client, key string) (bool, string) {
-	switch r := client.Call(ctx, "/v1/params", map[string]string{"key": key, "routing_contract": "partner-v1"}).(type) {
+	switch r := client.Call(ctx, "/v1/params", map[string]string{"key": key, "routing_contract": "partner-v1", "transports": "udp,tcp,tls"}).(type) {
 	case params.Ok:
 		scope, _ := r.Body["routing_scope"].(string)
 		if scope == "ordinary" {
