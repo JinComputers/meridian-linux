@@ -1108,7 +1108,11 @@ func (a *app) sendConnect() {
 		}})
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		ans, partner, err := core.CheckKeyWithPartner(ctx, client, key)
-		ordinary := err == nil && ans != nil && !ans.NoVerdict && ans.State == params.KeyActive && partner == nil && core.OrdinaryRoutingConfirmed(ctx, client, key)
+		ordinary := false
+		scopeReason := "not_checked"
+		if err == nil && ans != nil && !ans.NoVerdict && ans.State == params.KeyActive && partner == nil {
+			ordinary, scopeReason = core.ConfirmOrdinaryRouting(ctx, client, key)
+		}
 		partnerReady := err == nil && ans != nil && !ans.NoVerdict && ans.State == params.KeyActive && partner != nil && partner.BlockedReason == ""
 		cancel()
 		if ordinary || partnerReady {
@@ -1134,7 +1138,17 @@ func (a *app) sendConnect() {
 					s.Partner = partner
 				})
 			}
-			log.Print("подключение: тип маршрута не подтверждён или партнёрский маршрут недоступен")
+			var keyState params.KeyState
+			var noVerdict bool
+			if ans != nil {
+				keyState = ans.State
+				noVerdict = ans.NoVerdict
+			}
+			blockedReason := ""
+			if partner != nil {
+				blockedReason = partner.BlockedReason
+			}
+			log.Printf("подключение: тип маршрута не подтверждён или партнёрский маршрут недоступен (key_err=%v state=%v no_verdict=%v partner=%v blocked=%q params=%s)", err, keyState, noVerdict, partner != nil, blockedReason, scopeReason)
 			msg := "Тип маршрута ключа не подтверждён или партнёрский шлюз ещё не настроен"
 			if partner != nil && partner.BlockedReason != "" {
 				msg = partnerUsageText(partner)
