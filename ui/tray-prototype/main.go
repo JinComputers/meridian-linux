@@ -774,7 +774,7 @@ func (a *app) handleEnvelope(env core.ControlEnvelope) {
 			}
 			return
 		}
-		log.Printf("отказ: code=%s failure=%s: %s", ep.Code, ep.Failure, ep.Message)
+		log.Printf("отказ: code=%s failure=%s diag=%s attempts=%q: %s", ep.Code, ep.Failure, ep.Diagnostic, strings.ReplaceAll(ep.Attempts, "\n", "; "), ep.Message)
 		a.setNotice(uiError, withConflictHint(connectFailureText(ep), ep), true)
 		if ep.Code == "cleanup_failed" {
 			a.offerNetworkRecovery()
