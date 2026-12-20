@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -288,8 +289,12 @@ func TestLogsQueryDoesNotDiscloseRawErrorsOrChangeState(t *testing.T) {
 		t.Fatalf("unexpected response: %v %v", msg.Type, err)
 	}
 	out, err := core.DecodeControlPayload[core.ControlLogsPayload](msg)
-	if err != nil || len(out.Lines) != 1 || out.Lines[0] != "Подробный журнал службы недоступен." {
+	if err != nil || len(out.Lines) == 0 {
 		t.Fatalf("unexpected lines: %q, %v", out.Lines, err)
+	}
+	joined := strings.Join(out.Lines, "\n")
+	if strings.Contains(joined, "synthetic-secret") || strings.Contains(joined, "Подробный журнал службы недоступен.") {
+		t.Fatalf("unexpected or unsafe lines: %q", out.Lines)
 	}
 	h.mu.Lock()
 	h.lastError.Failure = "blocked-nolinks"
@@ -302,7 +307,7 @@ func TestLogsQueryDoesNotDiscloseRawErrorsOrChangeState(t *testing.T) {
 		t.Fatalf("unexpected response: %v %v", msg.Type, err)
 	}
 	out, err = core.DecodeControlPayload[core.ControlLogsPayload](msg)
-	if err != nil || len(out.Lines) != 2 || out.Lines[1] != "Последняя категория ошибки: blocked-nolinks" {
+	if err != nil || len(out.Lines) < 2 || out.Lines[len(out.Lines)-1] != "Последняя категория ошибки: blocked-nolinks" {
 		t.Fatalf("unexpected lines: %q, %v", out.Lines, err)
 	}
 	h.mu.Lock()
@@ -317,13 +322,72 @@ func TestLogsQueryDoesNotDiscloseRawErrorsOrChangeState(t *testing.T) {
 		t.Fatalf("unexpected response: %v %v", msg.Type, err)
 	}
 	out, err = core.DecodeControlPayload[core.ControlLogsPayload](msg)
-	if err != nil || len(out.Lines) != 3 || out.Lines[1] != "Выбранная ошибка обмена (локальная ступень): silent-noise-eof-rA-tcp-p443" || out.Lines[2] != "Последняя категория ошибки: blocked-nolinks" {
+	if err != nil || len(out.Lines) < 3 || out.Lines[len(out.Lines)-2] != "Выбранная ошибка обмена (локальная ступень): silent-noise-eof-rA-tcp-p443" || out.Lines[len(out.Lines)-1] != "Последняя категория ошибки: blocked-nolinks" {
 		t.Fatalf("unexpected lines: %q, %v", out.Lines, err)
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.lastError == nil || h.lastError.Code != "synthetic-secret" {
 		t.Fatal("query modified error state")
+	}
+}
+
+func TestLogsQueryIncludesSanitizedEngineAndStateEvents(t *testing.T) {
+	h := &helper{clients: map[*client]bool{}}
+	_ = h.broadcast(core.ControlEvent, core.EngineEvent{Kind: "log", Reason: "A: транспорт не поднялся: context deadline exceeded"})
+	_ = h.broadcast(core.ControlEvent, core.EngineEvent{Kind: "log", Reason: "secret.example password=leak"})
+	_ = h.broadcast(core.ControlState, core.ControlStatePayload{Connected: true, Winner: "R", TunnelInfo: &core.TunnelInfo{MTU: 1200}})
+	_ = h.broadcast(core.ControlReconnecting, core.ControlReconnectingPayload{Attempt: 2})
+	_ = h.broadcast(core.ControlError, core.ControlErrorPayload{Code: core.ControlErrConnectFailed, Failure: "apply", Diagnostic: "apply-nft", Message: "raw secret path /etc/foo"})
+	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "s"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		conn, e := l.Accept()
+		_ = l.Close()
+		if e == nil {
+			h.serve(conn, uint32(os.Getuid()))
+		}
+	}()
+	c, err := net.Dial("unix", l.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	if err := core.PerformControlHelloAsClient(c, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if snap, err := core.ReadControlMessage(c); err != nil || snap.Type != core.ControlError {
+		t.Fatalf("expected snapshot error: %v %v", snap, err)
+	}
+	if err := core.WriteControlMessage(c, core.ControlLogsQuery, nil); err != nil {
+		t.Fatal(err)
+	}
+	msg, err := core.ReadControlMessage(c)
+	if err != nil || msg.Type != core.ControlLogs {
+		t.Fatalf("unexpected response: %v %v", msg.Type, err)
+	}
+	out, err := core.DecodeControlPayload[core.ControlLogsPayload](msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(out.Lines, "\n")
+	for _, want := range []string{
+		"лестница: A: транспорт не поднялся — нет ответа за отведённое время",
+		"состояние: подключено (winner=R, mtu=1200, reconnects=0)",
+		"состояние: переподключение (попытка 2)",
+		"Диагностика этапа: apply-nft",
+		"Последняя категория ошибки: apply",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("missing %q in %q", want, joined)
+		}
+	}
+	for _, forbidden := range []string{"secret.example", "password=leak", "/etc/foo", "raw secret"} {
+		if strings.Contains(joined, forbidden) {
+			t.Fatalf("leaked %q in %q", forbidden, joined)
+		}
 	}
 }
 

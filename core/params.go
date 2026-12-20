@@ -58,4 +58,10 @@ var NormalizeHash = params.NormalizeHash
 
 // ParamsKindUnavailable — служба не ответила ни по одному адресу
 // (RunControlConnect → FailureAPIUnavailable).
-const ParamsKindUnavailable = params.KindUnavailable
+const (
+	ParamsKindUnavailable  = params.KindUnavailable
+	ParamsKindRefused      = params.KindRefused
+	ParamsKindIncompatible = params.KindIncompatible
+)
+
+var ErrNoNodes = params.ErrNoNodes

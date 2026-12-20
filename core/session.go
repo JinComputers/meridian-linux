@@ -201,6 +201,48 @@ func directRouterNeeded(manualDomains []string, ruDirectApplicable bool) bool {
 	return len(manualDomains) > 0 || ruDirectApplicable
 }
 
+type connectStageError struct {
+	stage string
+	diag  string
+	err   error
+}
+
+func (e *connectStageError) Error() string { return e.err.Error() }
+func (e *connectStageError) Unwrap() error { return e.err }
+
+func wrapStage(stage, diag string, err error) error {
+	if err == nil {
+		return nil
+	}
+	return &connectStageError{stage: stage, diag: diag, err: err}
+}
+
+func classifySnapshotDiag(err error) string {
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "physical_route_tunnel"):
+		return "snapshot-tunnel-route"
+	case strings.Contains(msg, "expected exactly one IPv4 default route"):
+		return "snapshot-default-route"
+	default:
+		return "snapshot-error"
+	}
+}
+
+func classifyApplyDiag(err error) string {
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "VPN firewall") || strings.Contains(msg, "/usr/sbin/nft"):
+		return "apply-nft"
+	case strings.Contains(msg, "/usr/sbin/ip"):
+		return "apply-ip"
+	case strings.Contains(msg, "/usr/bin/resolvectl"):
+		return "apply-resolvectl"
+	default:
+		return "apply-error"
+	}
+}
+
 func Connect(
 	ctx context.Context,
 	store *Store,
@@ -211,7 +253,7 @@ func Connect(
 ) (*Session, error) {
 	key, err := resolveKey(opts)
 	if err != nil {
-		return nil, fmt.Errorf("Connect: %w", err)
+		return nil, wrapStage("key", "key-missing", fmt.Errorf("Connect: %w", err))
 	}
 	// Прямые домены без поддержки платформы — отказ ДО любых изменений
 	// в системе, вслух: туннелировать всё молча, когда просили часть
@@ -268,18 +310,18 @@ func Connect(
 	// The caller must resolve it before a new connection can start.
 	previous, err := store.Load()
 	if err != nil {
-		return nil, fmt.Errorf("Connect: журнал: %w", err)
+		return nil, wrapStage("journal", "journal-load", fmt.Errorf("Connect: журнал: %w", err))
 	}
 	if previous != nil {
-		return nil, errors.New("Connect: обнаружен журнал предыдущего подключения; требуется восстановление")
+		return nil, wrapStage("journal", "journal-present", errors.New("Connect: обнаружен журнал предыдущего подключения; требуется восстановление"))
 	}
 	st := &State{PID: os.Getpid(), StartedAt: time.Now()}
 	if err := platform.Snapshot(ctx, st); err != nil {
-		return nil, fmt.Errorf("Connect: снимок сети: %w", err)
+		return nil, wrapStage("snapshot", classifySnapshotDiag(err), fmt.Errorf("Connect: снимок сети: %w", err))
 	}
 	commit := func() error { return store.Save(st) }
 	if err := commit(); err != nil {
-		return nil, fmt.Errorf("Connect: журнал: %w", err)
+		return nil, wrapStage("journal", "journal-save", fmt.Errorf("Connect: журнал: %w", err))
 	}
 
 	// ДО первого сетевого похода: и engine/params.Client.Fetch, и
@@ -315,7 +357,7 @@ func Connect(
 	if err == nil {
 		if previous, _, e := opts.ParamsCache.Load(key); e == nil && previous.RoutingScope == "partner" && answer.RoutingScope != "partner" {
 			abort()
-			return nil, errors.New("Connect: служба не подтвердила партнёрский маршрут")
+			return nil, wrapStage("api-invalid", "params-scope-mismatch", errors.New("Connect: служба не подтвердила партнёрский маршрут"))
 		}
 		opts.ParamsCache.Save(key, answer.Raw)
 	} else if paramsFallbackAllowed(err) {
@@ -340,15 +382,15 @@ func Connect(
 	}
 	if err != nil {
 		abort()
-		return nil, fmt.Errorf("Connect: /v1/params: %w", err)
+		return nil, wrapStage("api-invalid", "params-invalid", fmt.Errorf("Connect: /v1/params: %w", err))
 	}
 	if opts.PartnerRouting && answer.RoutingScope != "partner" {
 		abort()
-		return nil, errors.New("Connect: служба не подтвердила партнёрский маршрут")
+		return nil, wrapStage("api-invalid", "params-scope-mismatch", errors.New("Connect: служба не подтвердила партнёрский маршрут"))
 	}
 	if !opts.PartnerRouting && answer.RoutingScope == "partner" {
 		abort()
-		return nil, errors.New("Connect: изменился тип маршрута ключа, переподключитесь")
+		return nil, wrapStage("api-invalid", "params-scope-mismatch", errors.New("Connect: изменился тип маршрута ключа, переподключитесь"))
 	}
 	if answer.RoutingScope == "partner" {
 		opts.Gateway = answer.Gateway
@@ -403,7 +445,7 @@ func Connect(
 	ladder, ladderInfo, err := BuildLadder(answer, opts.Ladder)
 	if err != nil {
 		abort()
-		return nil, fmt.Errorf("Connect: сборка лестницы: %w", err)
+		return nil, wrapStage("ladder", "ladder-build", fmt.Errorf("Connect: сборка лестницы: %w", err))
 	}
 	if LadderDiagnostics {
 		for _, node := range answer.Nodes {
@@ -435,7 +477,7 @@ func Connect(
 	t, err := platform.NewTun(opts.TunName, mtuCeiling)
 	if err != nil {
 		abort()
-		return nil, fmt.Errorf("Connect: TUN: %w", err)
+		return nil, wrapStage("tun", "tun-create", fmt.Errorf("Connect: TUN: %w", err))
 	}
 
 	cfg := EngineConfig{
@@ -494,7 +536,7 @@ func Connect(
 		handle.Stop()
 		t.Close()
 		abort()
-		return nil, fmt.Errorf("Connect: настройка сети: %w", err)
+		return nil, wrapStage("apply", classifyApplyDiag(err), fmt.Errorf("Connect: настройка сети: %w", err))
 	}
 	if err := commit(); err != nil {
 		// No Session will be returned to the caller, so it cannot otherwise
@@ -504,7 +546,7 @@ func Connect(
 		handle.Stop()
 		t.Close()
 		abort()
-		return nil, fmt.Errorf("Connect: журнал после настройки сети: %w", err)
+		return nil, wrapStage("journal", "journal-commit", fmt.Errorf("Connect: журнал после настройки сети: %w", err))
 	}
 
 	sess := &Session{store: store, platform: platform, engine: handle, tun: t, st: st, Events: events, LadderInfo: ladderInfo, TunnelInfo: info, pm: pm, pmOutcome: pmOutcome, winner: winner, winnerTCP: winnerTCP, winnerHost: winnerHost, startedAt: time.Now()}
@@ -538,7 +580,7 @@ func Connect(
 			// Туннель уже стоит — снимаем всё целиком: Connect либо
 			// выполняет то, что просили, либо не оставляет ничего.
 			_ = sess.Disconnect(context.Background())
-			return nil, fmt.Errorf("Connect: прямые домены: %w", err)
+			return nil, wrapStage("apply", "apply-direct", fmt.Errorf("Connect: прямые домены: %w", err))
 		}
 		domains := append([]string(nil), opts.DirectDomains...)
 		refresh = func(ctx context.Context) { _ = direct.RefreshDirect(ctx, domains) }
@@ -718,7 +760,7 @@ func KeepConnected(
 			}
 			// A retained journal or network rule needs recovery before another
 			// attempt. Tell the caller rather than announcing a clean shutdown.
-			return fmt.Errorf("KeepConnected: восстановление сети: %w", err)
+			return wrapStage("cleanup", "disconnect-restore", fmt.Errorf("KeepConnected: восстановление сети: %w", err))
 		}
 
 		if !unexpected {
@@ -733,7 +775,11 @@ func KeepConnected(
 			onReconnect(reconnects)
 		}
 		if ctx.Err() != nil {
-			return ctx.Err()
+			diag := "context-cancelled"
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				diag = "context-deadline"
+			}
+			return wrapStage("cancelled", diag, ctx.Err())
 		}
 
 		// Пауза перед повтором — не долбить шлюз/API в плотном цикле,
@@ -787,19 +833,49 @@ func RunControlConnect(
 	err := KeepConnected(ctx, store, platform, eng, paramsClient, opts, onConnected, onEvent, onReconnect)
 	if err != nil {
 		var se *EngineStartError
+		var pe *ParamsError
+		var ce *connectStageError
 		failure := ""
 		diagnostic := ""
 		attempts := ""
-		var pe *ParamsError
 		switch {
 		case errors.Is(err, ErrSystemDNSUnavailable):
 			failure = FailureSystemDNSUnavailable
+			diagnostic = "system-dns-unavailable"
 		case errors.As(err, &se):
 			failure = se.Failure
 			diagnostic = se.Diagnostic
 			attempts = se.Attempts
-		case errors.As(err, &pe) && pe.Kind == ParamsKindUnavailable:
-			failure = FailureAPIUnavailable
+			if failure == "" {
+				failure = "engine-start"
+			}
+			if diagnostic == "" {
+				diagnostic = "engine-start-empty"
+			}
+		case errors.As(err, &pe):
+			switch pe.Kind {
+			case ParamsKindUnavailable:
+				failure = FailureAPIUnavailable
+				diagnostic = "params-unavailable"
+			case ParamsKindRefused:
+				failure = "api-refused"
+				diagnostic = fmt.Sprintf("params-refused-c%d", pe.Code)
+			case ParamsKindIncompatible:
+				failure = "api-incompatible"
+				diagnostic = "params-incompatible"
+			default:
+				failure = "api-invalid"
+				diagnostic = "params-error"
+			}
+		case errors.Is(err, ErrNoNodes):
+			failure = "api-invalid"
+			diagnostic = "params-no-nodes"
+		case errors.As(err, &ce):
+			failure = ce.stage
+			diagnostic = ce.diag
+		default:
+			failure = "unknown"
+			diagnostic = "connect-unknown"
 		}
 		_ = send(ControlError, ControlErrorPayload{Code: ControlErrConnectFailed, Message: err.Error(), Failure: failure, Diagnostic: diagnostic, Attempts: attempts})
 		return err

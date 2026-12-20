@@ -30,28 +30,54 @@ func ladderFailureReason(s string) string {
 }
 
 var ladderEventPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`^ступень ([A-Z][0-9]*) (запомнена|— пробую|— успех|— неудача)`),
+	regexp.MustCompile(`^ступень ([A-Z][0-9]*) (запомнена|— пробую|— успех|— неудача)(?: за [0-9.]+(?:ms|s|µs))?`),
 	regexp.MustCompile(`^ступень ([A-Z][0-9]*): (AUTH не прошёл)`),
 	regexp.MustCompile(`^потоковая ступень ([A-Z][0-9]*): (AUTH не прошёл)`),
 	regexp.MustCompile(`^([A-Z][0-9]*): (транспорт готов ПЕРВЫМ|транспорт готов|опоздала, транспорт закрыт|без DTLS, рукопожатия нет|транспорт создан|рукопожатие прошло|отпечаток шлюза подтверждён|поток — проверяю одной меткой|запомненная ступень — проверяю одной меткой)`),
 	regexp.MustCompile(`^([A-Z][0-9]*): (метка [0-9]+ — эхо вернулось за [0-9.]+(?:ms|s|µs)|эха на метку [0-9]+ нет за [0-9.]+(?:ms|s|µs)|шлюз без эха — проверить ступень нечем, беру как есть)`),
 	regexp.MustCompile(`^(потоковые ступени наперегонки, круг [0-9]+|потоковые ступени, круг 1: гонка запущена заранее, жду итога)`),
-	regexp.MustCompile(`^(гонка транспорта не дала победителя|потоковая гонка не дала победителя|поток поднялся раньше UDP — круг UDP прерван|лестница: общий срок исчерпан, потоковые ступени не пробовались|проверка подлинности шлюза \(Noise NK\) пройдена|AUTH отправлен, жду ответ|ответ на AUTH получен)`),
+	regexp.MustCompile(`^(гонка транспорта: ступеней [0-9]+|гонка окончена за [0-9.]+(?:ms|s|µs), победитель [A-Z][0-9]*)`),
+	regexp.MustCompile(`^(гонка транспорта не дала победителя|потоковая гонка не дала победителя|поток поднялся раньше UDP — круг UDP прерван|лестница: общий срок(?: [0-9.]+(?:ms|s))? исчерпан(?:, потоковые ступени не пробовались| до гонки)?|проверка подлинности шлюза \(Noise NK\) пройдена|AUTH отправлен, жду ответ|ответ на AUTH получен)`),
+	regexp.MustCompile(`^(причина отказа: (?:network|refused|resolve|silent(?:-[a-z0-9-]+)?|blocked(?:-[a-z0-9-]+)?|unknown))$`),
+	regexp.MustCompile(`^(сеть сменилась (?:во время [^—]+|перед AUTH))`),
+	regexp.MustCompile(`^(VK: КАПЧА|VK: открываю капчу|VK: капча решена|VK: капча не решена)`),
+	regexp.MustCompile(`^(DoH: срок [0-9.]+s вышел, ни один резолвер не ответил годным адресом)$`),
 }
 
-func logLadderEvent(ev EngineEvent) {
-	if !LadderDiagnostics || ev.Kind != "log" {
-		return
+// SanitizeLadderEvent returns a bounded, secret-free diagnostic line for an
+// EngineEvent using the same allowlist as logLadderEvent.
+func SanitizeLadderEvent(ev EngineEvent) (string, bool) {
+	switch ev.Kind {
+	case "ready":
+		return "туннель готов", true
+	case "stopped":
+		return "туннель остановлен", true
+	case "reconnecting":
+		return "переподключение", true
+	case "log":
+	default:
+		return "", false
 	}
 	if m := ladderFailure.FindStringSubmatch(ev.Reason); m != nil {
-		log.Printf("лестница: %s: %s — %s", m[1], m[2], ladderFailureReason(m[3]))
-		return
+		return "лестница: " + m[1] + ": " + m[2] + " — " + ladderFailureReason(m[3]), true
+	}
+	if strings.HasPrefix(ev.Reason, "KeepConnected: Disconnect:") {
+		return "лестница: ошибка отключения сеанса", true
 	}
 	for _, pattern := range ladderEventPatterns {
 		if m := pattern.FindString(ev.Reason); m != "" {
-			log.Printf("лестница: %s", strings.TrimSpace(m))
-			return
+			return "лестница: " + strings.TrimSpace(m), true
 		}
+	}
+	return "", false
+}
+
+func logLadderEvent(ev EngineEvent) {
+	if !LadderDiagnostics {
+		return
+	}
+	if msg, ok := SanitizeLadderEvent(ev); ok {
+		log.Print(msg)
 	}
 }
 

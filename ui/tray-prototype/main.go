@@ -706,7 +706,8 @@ func (a *app) handleEnvelope(env core.ControlEnvelope) {
 		}
 		a.state.mu.Lock()
 		a.state.clearHelperUnavailable()
-		wasError := a.state.kind == uiError
+		prevKind := a.state.kind
+		wasError := prevKind == uiError
 		// Подсказка «долго» живёт только пока идёт подъём (как Android:
 		// Notice.clear() на успехе) — подключились или нет, её снимаем,
 		// а таймер прошлой попытки гасим, чтобы не поставил её позже.
@@ -737,6 +738,13 @@ func (a *app) handleEnvelope(env core.ControlEnvelope) {
 			}
 		}
 		a.state.mu.Unlock()
+		if st.Connected || wasError || prevKind == uiConnected || prevKind == uiConnecting {
+			mtu := 0
+			if st.TunnelInfo != nil {
+				mtu = int(st.TunnelInfo.MTU)
+			}
+			log.Printf("состояние: connected=%t winner=%q mtu=%d reconnects=%d", st.Connected, st.Winner, mtu, st.Reconnects)
+		}
 		if st.Connected {
 			updateSettings(func(s *settings) { s.KeyConfirmed = true })
 			go a.refreshExitAddress()
@@ -755,6 +763,9 @@ func (a *app) handleEnvelope(env core.ControlEnvelope) {
 			}
 		}
 	case core.ControlReconnecting:
+		if rp, err := core.DecodeControlPayload[core.ControlReconnectingPayload](env); err == nil {
+			log.Printf("переподключение: попытка %d", rp.Attempt)
+		}
 		a.state.mu.Lock()
 		a.state.kind = uiConnecting
 		a.state.address = ""
@@ -1084,7 +1095,7 @@ func shouldBlockOfflineConnect(network string) bool { return network == "нет"
 func (a *app) sendConnect() {
 	log.Print("подключение: запрос пользователя")
 	if shouldBlockOfflineConnect(networkKind()) {
-		log.Print("подключение: macOS сообщает, что сеть недоступна")
+		log.Print("подключение: система сообщает, что сеть недоступна")
 		a.setNotice(uiError, noNetworkText, true)
 		return
 	}

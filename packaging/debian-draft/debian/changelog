@@ -1,3 +1,9 @@
+meridian-vpn (0.0.1~preview11) unstable; urgency=medium
+
+  * Capture sanitized helper service logs, classify all connect/disconnect stage failures, log UI state transitions, and enable params fallback/cache in meridian-helper.
+
+ -- Meridian Release <noreply@jincomputers.local>  Sun, 20 Dec 2026 11:42:00 +0000
+
 meridian-vpn (0.0.1~preview10) unstable; urgency=medium
 
   * Log Diagnostic and Attempts on connect failure.

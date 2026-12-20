@@ -219,3 +219,19 @@ func TestSystemDNSFailureReachesControlProtocol(t *testing.T) {
 		t.Fatalf("snapshot error must not persist network state: %v", loadErr)
 	}
 }
+
+
+func TestRunControlConnectClassifiesNonEngineStages(t *testing.T) {
+	store := &Store{Path: filepath.Join(t.TempDir(), "state.json")}
+	plat := newFakePlatform()
+	plat.snapshotErr = errors.New("Linux: expected exactly one IPv4 default route")
+	sent := &fakeControlSend{}
+	err := RunControlConnect(context.Background(), store, plat, NewStubEngine(), nil, ConnectOptions{KeyMaterial: "synthetic-key", Gateway: "192.0.2.1"}, sent.send)
+	if err == nil || len(sent.sent) != 1 || sent.sent[0].typ != ControlError {
+		t.Fatalf("expected snapshot failure: %v %+v", err, sent.sent)
+	}
+	got := sent.sent[0].payload.(ControlErrorPayload)
+	if got.Failure != "snapshot" || got.Diagnostic != "snapshot-default-route" {
+		t.Fatalf("expected snapshot classification, got %+v", got)
+	}
+}
