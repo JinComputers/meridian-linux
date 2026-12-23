@@ -177,7 +177,12 @@ func (st settings) trial() bool {
 	return st.KeyTrial && (st.KeyTrialEnd == 0 || st.KeyExpiresAt <= st.KeyTrialEnd+3600)
 }
 
+const antiDPISupported = runtime.GOOS == "windows"
+
 func (st settings) antiDPIGroups() core.AntiDPIGroups {
+	if !antiDPISupported {
+		return core.AntiDPIGroups{}
+	}
 	return core.AntiDPIGroups{
 		YouTube:    !st.AntiDPIYouTubeOff,
 		Discord:    !st.AntiDPIDiscordOff,
@@ -506,6 +511,9 @@ func main() {
 	on("tray:request-config", func(any) { a.applyLocal() })
 	on("tray:set-white-mode", func(d any) { v, _ := d.(bool); a.setWhiteMode(v) })
 	on("antidpi:set", func(d any) {
+		if !antiDPISupported {
+			return
+		}
 		m, _ := d.(map[string]any)
 		group, _ := m["group"].(string)
 		on, _ := m["on"].(bool)
@@ -1200,10 +1208,12 @@ func (a *app) sendConnect() {
 		// режиме без релея в лестнице эти поля ни на что не влияют.
 		Ladder: core.LadderOptions{Hashes: hashes, SlotsStart: 48, SlotsMax: 48, NoAutoSlots: true},
 	}
-	// Linux currently supports a full tunnel only. Split-tunnel options are
-	// deliberately omitted until the service implements and verifies them.
 	a.state.mu.Lock()
-	a.state.sessionWhite = true
+	white := a.state.whiteMode
+	a.state.mu.Unlock()
+	applySplitTunnelOptions(&payload, white, loadSettings(), readTunnelDomains())
+	a.state.mu.Lock()
+	a.state.sessionWhite = white
 	a.state.mu.Unlock()
 	a.setNotice(uiConnecting, "", false)
 	a.armSlowHint()
@@ -1724,6 +1734,7 @@ func (a *app) applyLocal() {
 		"vk_links":            links,
 		"relay_primary":       core.EffectiveRelayPrimary(relayPrimary, rooms),
 		"relay_primary_want":  relayPrimary, // выбор человека, до применения правила «нет комнат — VK»
+		"antidpi_supported":   antiDPISupported,
 		"antidpi_youtube":     !st.AntiDPIYouTubeOff,
 		"antidpi_discord":     !st.AntiDPIDiscordOff,
 		"antidpi_cloudflare":  !st.AntiDPICloudflareOff,
@@ -1943,4 +1954,20 @@ func partnerUsageWithExpiry(st settings) string {
 		usage += fmt.Sprintf(" · осталось %.2f ГБ", float64(remaining)/1e9)
 	}
 	return usage
+}
+
+func applySplitTunnelOptions(payload *core.ControlConnectPayload, white bool, st settings, tunnelDomainsText string) {
+	if white {
+		payload.RUDirect = true
+		payload.TunnelOnly = false
+		payload.TunnelDomains = nil
+		payload.AntiDPI = core.AntiDPIGroups{}
+		payload.TunnelApps = nil
+		return
+	}
+	payload.RUDirect = false
+	payload.TunnelOnly = true
+	payload.TunnelDomains = core.ParseDirectDomains(tunnelDomainsText)
+	payload.AntiDPI = st.antiDPIGroups()
+	payload.TunnelApps = tunnelAppPaths(st)
 }

@@ -451,3 +451,47 @@ func TestBroadcastFiltersAttemptDiagnostics(t *testing.T) {
 		t.Fatalf("unsafe or missing attempts: %+v", h.lastError)
 	}
 }
+
+
+func TestControlConnectAcceptsTunnelOnlyAndRUDirect(t *testing.T) {
+	for _, payload := range []core.ControlConnectPayload{
+		{KeyMaterial: "test-only-synthetic", TunnelOnly: true, TunnelDomains: []string{"youtube.com", "91.108.4.0/22"}},
+		{KeyMaterial: "test-only-synthetic", RUDirect: true, DirectDomains: []string{"example.ru"}},
+	} {
+		called := make(chan core.ControlConnectPayload, 1)
+		h := &helper{clients: map[*client]bool{}, enabled: true, run: func(_ context.Context, p core.ControlConnectPayload) {
+			called <- p
+		}}
+		c := dialTest(t, h)
+		if err := core.WriteControlMessage(c, core.ControlConnect, payload); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case got := <-called:
+			if got.TunnelOnly != payload.TunnelOnly || got.RUDirect != payload.RUDirect {
+				t.Fatalf("mismatch: got %+v, want %+v", got, payload)
+			}
+		case <-time.After(time.Second):
+			t.Fatal("split-tunnel connect was not accepted")
+		}
+		h.shutdown()
+	}
+
+	// TunnelApps remains rejected until AppSplitRouter is implemented.
+	h := &helper{clients: map[*client]bool{}, enabled: true, run: func(context.Context, core.ControlConnectPayload) {
+		t.Fatal("unexpected run for unsupported TunnelApps")
+	}}
+	c := dialTest(t, h)
+	if err := core.WriteControlMessage(c, core.ControlConnect, core.ControlConnectPayload{KeyMaterial: "test-only-synthetic", TunnelOnly: true, TunnelApps: []string{"/usr/bin/curl"}}); err != nil {
+		t.Fatal(err)
+	}
+	msg, err := core.ReadControlMessage(c)
+	if err != nil || msg.Type != core.ControlError {
+		t.Fatalf("expected error, got %v %v", msg, err)
+	}
+	ep, err := core.DecodeControlPayload[core.ControlErrorPayload](msg)
+	if err != nil || ep.Code != "unsupported" {
+		t.Fatalf("expected unsupported, got %+v %v", ep, err)
+	}
+	h.shutdown()
+}

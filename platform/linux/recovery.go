@@ -71,7 +71,7 @@ func recoverJournalAt(ctx context.Context, dir string, platform *Platform) error
 	if err = dec.Decode(&extra); err != io.EOF {
 		return errors.New("invalid trailing journal data")
 	}
-	if state.PID <= 0 || state.StartedAt.IsZero() || !validInterfaceName(state.PhysicalInterface) || (state.UtunName != "" && !validInterfaceName(state.UtunName)) || ((state.FullTunnelSet || state.TunnelDNSSet) && state.UtunName == "") || (state.IPv6Off && !validFirewallName(state.IPv6Service)) || (!state.IPv6Off && state.IPv6Service != "") || state.PrimaryService != "" || len(state.OriginalDNS) > 0 || len(state.ExceptionTargets) > 0 || state.DirectDNSSet || len(state.RUDirectRoutes) > 0 {
+	if state.PID <= 0 || state.StartedAt.IsZero() || !validInterfaceName(state.PhysicalInterface) || (state.UtunName != "" && !validInterfaceName(state.UtunName)) || ((state.FullTunnelSet || state.TunnelDNSSet) && state.UtunName == "") || (state.IPv6Off && !validFirewallName(state.IPv6Service)) || (!state.IPv6Off && state.IPv6Service != "") || state.PrimaryService != "" || len(state.OriginalDNS) > 0 || !validRouteList(state.ExceptionTargets) || !validRouteList(state.RUDirectRoutes) {
 		return errors.New("journal does not describe a supported Linux session")
 	}
 	if platform.ProcessAlive(state.PID) {
@@ -94,4 +94,16 @@ func recoverJournalAt(ctx context.Context, dir string, platform *Platform) error
 		return fmt.Errorf("journal removed but directory sync failed: %w", err)
 	}
 	return nil
+}
+
+func validRouteList(list []string) bool {
+	if len(list) > 16384 {
+		return false
+	}
+	for _, raw := range list {
+		if _, ok := parseRouteTarget(raw); !ok {
+			return false
+		}
+	}
+	return true
 }

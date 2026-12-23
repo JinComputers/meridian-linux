@@ -377,7 +377,7 @@ func (h *helper) serve(n net.Conn, uid uint32) {
 				_ = c.send(core.ControlError, core.ControlErrorPayload{Code: "bad_request", Message: "Некорректный запрос"})
 				continue
 			}
-			if payload.TunnelOnly || len(payload.DirectDomains) > 0 || payload.RUDirect || len(payload.TunnelApps) > 0 || payload.PartnerRouting {
+			if len(payload.TunnelApps) > 0 || payload.PartnerRouting {
 				h.addLog("подключение отклонено: unsupported")
 				_ = c.send(core.ControlError, core.ControlErrorPayload{Code: "unsupported", Message: "Режим не поддерживается"})
 				continue
@@ -394,7 +394,7 @@ func (h *helper) serve(n net.Conn, uid uint32) {
 			done := make(chan struct{})
 			h.done = done
 			h.mu.Unlock()
-			h.addLog(fmt.Sprintf("запрос подключения принят (mode=%d, vk_хешей=%d, dion_комнат=%d)", payload.Ladder.Mode, len(payload.Ladder.Hashes), len(payload.DionRooms)))
+			h.addLog(fmt.Sprintf("запрос подключения принят (tunnel_only=%t, tunnel_domains=%d, direct_domains=%d, ru_direct=%t, mode=%d, vk_хешей=%d, dion_комнат=%d)", payload.TunnelOnly, len(payload.TunnelDomains), len(payload.DirectDomains), payload.RUDirect, payload.Ladder.Mode, len(payload.Ladder.Hashes), len(payload.DionRooms)))
 			go func() {
 				defer cancel()
 				h.run(ctx, payload)
@@ -464,6 +464,7 @@ func main() {
 	}
 	h := &helper{clients: map[*client]bool{}, platform: linux.NewPlatform(nil), store: &core.Store{Path: "/run/meridian/state.json"}, enabled: *enabled}
 	h.run = h.runSession
+	h.platform.SetLogger(func(format string, args ...any) { h.addLog(fmt.Sprintf(format, args...)) })
 	core.LadderDiagnostics = true
 	log.SetFlags(0)
 	log.SetOutput(&safeLogSink{h: h})

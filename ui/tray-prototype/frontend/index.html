@@ -179,7 +179,7 @@
         <div class="texts"><div class="title">Обход белых списков</div>
           <div class="hint" id="hint-hashes">ссылки на звонки, через них работает запасной путь</div></div>
       </div>
-      <div class="m-entry" data-go="direct" style="display:none">
+      <div class="m-entry" data-go="direct">
         <img src="design/icons/apps.svg" alt="">
         <div class="texts"><div class="title">Режимы туннеля</div><div class="hint" id="hint-direct"></div></div>
       </div>
@@ -647,7 +647,7 @@
     $('direct-list-block').classList.toggle('hidden', white);
     // Обход DPI-блокировок — тоже только в чёрном режиме (см. комментарий
     // у блока в разметке).
-    $('antidpi-block').classList.toggle('hidden', white);
+    $('antidpi-block').classList.toggle('hidden', white || !s.antidpi_supported);
     renderApps(white);
     $('antidpi-youtube').checked = !!s.antidpi_youtube;
     $('antidpi-discord').checked = !!s.antidpi_discord;
