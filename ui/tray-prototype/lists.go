@@ -21,58 +21,17 @@ import (
 	"github.com/JinComputers/meridian-desktop/core"
 )
 
-const defaultBasicRoutes = `console.anthropic.com
-aistudio.google.com
-suno-data-uploads.s3.amazonaws.com
-googleusercontent.com
-auth0.openai.com
-auth.openai.com
-makersuite.google.com
-deepmind.google
-livekit.cloud
-anthropic.com
-platform.claude.com
-gemini.google.com
-openai.com
-oaistatic.com
-cdn.oaistatic.com
-generativelanguage.googleapis.com
-docs.anthropic.com
-support.claude.com
-bard.google.com
-chatgpt.com
-statsigapi.net
-claudeusercontent.com
-claude.com
-deepmind.com
-oaiusercontent.com
-claude.ai
-telegram.me
-tutamail.com
-patreon.com
-web.whatsapp.com
-canva.com
-tuta.com
-t.me
-binance.com
-payoneer.com
-interactivebrokers.com
-gcore.com
-sonarworks.com
-featuregates.org
-my.amnezia.host
-meridianvpn.org
-play.google.com
-speedtest.net
-`
-
+// readTunnelDomains возвращает текст списка чёрного режима.
+// Если пользовательский файл tunnel-domains.txt уже существует (даже пустой),
+// он возвращается без изменений. На свежей установке (файла ещё нет)
+// отдаётся общий базовый список доменов и CIDR для всех тарифов.
 func readTunnelDomains() string {
 	data, err := os.ReadFile(tunnelDomainsPath())
 	if err == nil {
 		return string(data)
 	}
-	if os.IsNotExist(err) && loadSettings().basic() {
-		return defaultBasicRoutes
+	if os.IsNotExist(err) {
+		return core.DefaultBlackRoutes
 	}
 	return ""
 }
