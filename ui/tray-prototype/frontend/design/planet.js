@@ -47,9 +47,15 @@
   // не обрезается прямыми краями (при 0.42 от 220 обрезалась сверху и снизу).
   const HEIGHT_R = 2.95;
 
+  const SAT_THEME = {
+    spring: { core: '#7ee898', glow: 'rgba(92, 214, 124, 0.72)' },
+    summer: { core: '#ffd86b', glow: 'rgba(255, 208, 92, 0.78)' },
+    autumn: { core: '#de7a35', glow: 'rgba(222, 122, 53, 0.75)' },
+  };
+
   function winterDate(date) {
     const month = date.getMonth(), day = date.getDate();
-    return (month === 11 && day >= 15) || (month === 0 && day < 15);
+    return (month === 11 && day >= 2) || month < 2;
   }
 
   class MeridianPlanet {
@@ -243,11 +249,12 @@
       const phase = REST_PHASE + this.t * MERIDIAN_SPEED;
 
       // Звезда — пока планета движется, как спутник (Planet.kt: moving).
+      const satTheme = SAT_THEME[this.season] || null;
       const theta = this.t * STAR_SPEED;
       const starNear = Math.sin(theta) >= 0;
       if (moving) {
         orbitArc(g, cx, cy, r, true);
-        if (!starNear) star(g, cx, cy, r, theta);
+        if (!starNear) star(g, cx, cy, r, theta, satTheme);
       }
 
       // Мягкая подсветка контура (стекло, Planet.kt 0.1.209): свечение цветом
@@ -321,12 +328,24 @@
           circle(g, cx, ay, dot * 0.9, 'rgba(255,255,255,' + gk + ')');
         }
 
-        circle(g, sx, sy, dot * 0.85, edgeColor);
+        if (satTheme) {
+          const satGlow = dot * 2.2;
+          const sg = g.createRadialGradient(sx, sy, 0, sx, sy, satGlow);
+          sg.addColorStop(0, satTheme.glow);
+          sg.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = sg;
+          g.beginPath();
+          g.arc(sx, sy, satGlow, 0, Math.PI * 2);
+          g.fill();
+          circle(g, sx, sy, dot * 0.85, satTheme.core);
+        } else {
+          circle(g, sx, sy, dot * 0.85, edgeColor);
+        }
       }
 
       if (moving) {
         orbitArc(g, cx, cy, r, false);
-        if (starNear) star(g, cx, cy, r, theta);
+        if (starNear) star(g, cx, cy, r, theta, satTheme);
       }
     }
   }
@@ -499,9 +518,9 @@
     g.restore();
   }
 
-  // star — белая четырёхлучевая искра со свечением; масштаб и прозрачность
+  // star — четырёхлучевая искра со свечением (цвет по сезону); масштаб и прозрачность
   // по глубине (sin θ).
-  function star(g, cx, cy, r, theta) {
+  function star(g, cx, cy, r, theta, satTheme) {
     const sn = Math.sin(theta);
     const x = cx + r * STAR_RX * Math.cos(theta);
     const y = cy + r * STAR_RY * sn;
@@ -514,7 +533,7 @@
 
     const glow = r * STAR_GLOW;
     const grad = g.createRadialGradient(0, 0, 0, 0, 0, glow);
-    grad.addColorStop(0, 'rgba(255,255,255,0.55)');
+    grad.addColorStop(0, satTheme ? satTheme.glow : 'rgba(255,255,255,0.55)');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = grad;
     g.beginPath();
@@ -523,7 +542,7 @@
 
     g.rotate(theta * STAR_SPIN);
     const s = r * STAR_S, q = s * STAR_Q;
-    g.fillStyle = '#FFFFFF';
+    g.fillStyle = satTheme ? satTheme.core : '#FFFFFF';
     g.beginPath();
     g.moveTo(0, -s);
     g.bezierCurveTo(q, -q, q, -q, s, 0);

@@ -54,55 +54,139 @@
     --g-card-fill: linear-gradient(180deg, rgba(20, 32, 54, .84), rgba(13, 20, 34, .88));
     --g-card-border: linear-gradient(rgba(206, 232, 255, .36) 0%, rgba(164, 208, 255, .16) 60%, rgba(140, 192, 255, .10) 100%);
     --g-icon: #dcf0ff;
-  }
-  body[data-season="spring"] { --g-glow-blue:radial-gradient(ellipse at 30% 0%,rgba(55,145,86,.18),transparent 65%); --g-glow-violet:radial-gradient(ellipse at 85% 40%,rgba(94,147,78,.10),transparent 60%); }
-  body[data-season="summer"] { --g-glow-blue:radial-gradient(ellipse at 30% 0%,rgba(192,119,38,.20),transparent 65%); --g-glow-violet:radial-gradient(ellipse at 85% 40%,rgba(211,148,48,.09),transparent 60%); }
-  body[data-season="autumn"] { --g-glow-blue:radial-gradient(ellipse at 30% 0%,rgba(173,82,39,.20),transparent 65%); --g-glow-violet:radial-gradient(ellipse at 85% 40%,rgba(171,96,39,.10),transparent 60%); }
-  body[data-season="spring"] { --g-card-fill:linear-gradient(rgba(140,210,157,.10),rgba(255,255,255,.018)); --g-icon:#cbeed3; }
-  body[data-season="summer"] { --g-card-fill:linear-gradient(rgba(255,207,120,.10),rgba(255,255,255,.018)); --g-icon:#ffe0ac; }
-  body[data-season="autumn"] { --g-card-fill:linear-gradient(rgba(242,170,106,.10),rgba(255,255,255,.018)); --g-icon:#f3c6a5; }
-
-  /* Обёртки динамических списков: скрываются, когда внутренний список пуст. */
-  .frost-list-card:has(> .frost-list-body:empty) { display: none; }
-
-  /* Зимнее «замёрзшее стекло» (эталон: веб-панель роутера 7.96.14).
-     Включается строго вместе с зимней планетой (body.w-zima), 1 марта
-     автоматически отключается. Статический слой (0% CPU в простое). */
-  .w-frost, .w-cap { display: none; }
-  body.w-zima .g-card,
-  body.w-zima .frost-panel,
-  body.w-zima .upd {
-    position: relative;
-    border: 1px solid rgba(186, 224, 255, .30);
-    background:
+    --w-border: rgba(186, 224, 255, .30);
+    --w-card-bg:
       radial-gradient(220px 140px at 0% 0%, rgba(220, 242, 255, .20) 0%, rgba(164, 212, 255, .06) 45%, transparent 78%),
       radial-gradient(220px 140px at 100% 0%, rgba(214, 238, 255, .18) 0%, rgba(148, 200, 255, .055) 45%, transparent 78%),
       radial-gradient(200px 130px at 0% 100%, rgba(194, 228, 255, .14) 0%, transparent 74%),
       radial-gradient(200px 130px at 100% 100%, rgba(202, 232, 255, .15) 0%, transparent 74%),
       linear-gradient(180deg, rgba(19, 30, 50, .86) 0%, rgba(13, 20, 34, .91) 120px, rgba(16, 26, 44, .89) 100%);
-    box-shadow:
+    --w-shadow:
       inset 1.5px 1.5px 0 rgba(242, 250, 255, .48),
       inset -1px -1px 0 rgba(180, 220, 255, .26),
       inset 0 0 34px rgba(196, 230, 255, .14),
       inset 0 20px 38px -20px rgba(226, 244, 255, .34),
       0 24px 48px -28px rgba(0, 0, 0, .90);
+    --w-input-bg: rgba(8, 14, 26, .90);
+    --w-input-border: rgba(196, 230, 255, .34);
+    --w-input-focus-border: rgba(166, 214, 255, .72);
+    --w-log-bg: #122038;
+    --w-log-border: rgba(186, 224, 255, .32);
+    --w-log-glow: rgba(196, 230, 255, .12);
+    --w-corner-opacity: .26;
+  }
+  body[data-season="spring"] {
+    --g-bg: linear-gradient(#07110d, #040808);
+    --g-glow-blue: radial-gradient(ellipse at 25% 0%, rgba(44, 148, 96, .18), transparent 65%);
+    --g-glow-violet: radial-gradient(ellipse at 85% 40%, rgba(235, 134, 178, .12), transparent 60%);
+    --g-card-fill: linear-gradient(180deg, rgba(16, 30, 26, .84), rgba(10, 18, 18, .90));
+    --g-icon: #cbeed3;
+    --w-border: rgba(138, 232, 180, .30);
+    --w-card-bg:
+      radial-gradient(240px 150px at 0% 0%, rgba(114, 234, 166, .14), transparent 72%),
+      radial-gradient(220px 140px at 100% 0%, rgba(255, 174, 208, .12), transparent 72%),
+      radial-gradient(200px 130px at 100% 100%, rgba(114, 234, 166, .10), transparent 74%),
+      linear-gradient(180deg, rgba(16, 30, 26, .86) 0%, rgba(10, 18, 18, .92) 100%);
+    --w-shadow:
+      inset 1.5px 1.5px 0 rgba(212, 255, 232, .42),
+      inset -1px -1px 0 rgba(255, 188, 218, .20),
+      inset 0 0 32px rgba(108, 224, 164, .10),
+      inset 0 20px 36px -22px rgba(196, 255, 224, .28),
+      0 24px 48px -28px rgba(0, 0, 0, .90);
+    --w-toggle-on: #34c77b;
+    --w-input-bg: rgba(9, 17, 15, .90);
+    --w-input-border: rgba(138, 232, 180, .32);
+    --w-input-focus-border: rgba(124, 232, 173, .74);
+    --w-log-bg: #0e1f1b;
+    --w-log-border: rgba(138, 232, 180, .30);
+    --w-log-glow: rgba(114, 234, 166, .12);
+    --w-corner-opacity: .30;
+  }
+  body[data-season="summer"] {
+    --g-bg: linear-gradient(#100c08, #070607);
+    --g-glow-blue: radial-gradient(ellipse at 25% 0%, rgba(238, 168, 52, .18), transparent 64%);
+    --g-glow-violet: radial-gradient(ellipse at 85% 40%, rgba(255, 198, 92, .11), transparent 60%);
+    --g-card-fill: linear-gradient(180deg, rgba(28, 22, 16, .84), rgba(14, 12, 14, .91));
+    --g-icon: #ffe0ac;
+    --w-border: rgba(255, 206, 114, .32);
+    --w-card-bg:
+      radial-gradient(260px 150px at 0% 0%, rgba(255, 202, 92, .16), transparent 72%),
+      radial-gradient(230px 140px at 100% 0%, rgba(255, 164, 72, .13), transparent 72%),
+      radial-gradient(200px 130px at 100% 100%, rgba(255, 208, 112, .10), transparent 74%),
+      linear-gradient(180deg, rgba(28, 22, 16, .86) 0%, rgba(14, 12, 14, .93) 100%);
+    --w-shadow:
+      inset 1.5px 1.5px 0 rgba(255, 240, 194, .46),
+      inset -1px -1px 0 rgba(255, 190, 96, .22),
+      inset 0 0 34px rgba(255, 196, 86, .11),
+      inset 0 22px 38px -22px rgba(255, 226, 148, .34),
+      0 24px 48px -28px rgba(0, 0, 0, .90);
+    --w-toggle-on: #e6a832;
+    --w-input-bg: rgba(18, 14, 10, .90);
+    --w-input-border: rgba(255, 206, 114, .32);
+    --w-input-focus-border: rgba(255, 209, 107, .74);
+    --w-log-bg: #1f180f;
+    --w-log-border: rgba(255, 206, 114, .32);
+    --w-log-glow: rgba(255, 202, 92, .12);
+    --w-corner-opacity: .30;
+  }
+  body[data-season="autumn"] {
+    --g-bg: linear-gradient(#120b09, #080607);
+    --g-glow-blue: radial-gradient(ellipse at 25% 0%, rgba(214, 108, 42, .18), transparent 65%);
+    --g-glow-violet: radial-gradient(ellipse at 85% 40%, rgba(176, 68, 36, .12), transparent 60%);
+    --g-card-fill: linear-gradient(180deg, rgba(26, 18, 16, .85), rgba(13, 10, 12, .91));
+    --g-icon: #f3c6a5;
+    --w-border: rgba(240, 156, 88, .31);
+    --w-card-bg:
+      radial-gradient(250px 150px at 0% 0%, rgba(235, 132, 58, .15), transparent 72%),
+      radial-gradient(220px 140px at 100% 0%, rgba(196, 86, 48, .13), transparent 72%),
+      radial-gradient(200px 130px at 100% 100%, rgba(235, 154, 72, .10), transparent 74%),
+      linear-gradient(180deg, rgba(26, 18, 16, .87) 0%, rgba(13, 10, 12, .93) 100%);
+    --w-shadow:
+      inset 1.5px 1.5px 0 rgba(255, 214, 172, .42),
+      inset -1px -1px 0 rgba(224, 124, 62, .22),
+      inset 0 0 32px rgba(228, 124, 54, .11),
+      inset 0 20px 38px -22px rgba(255, 184, 122, .30),
+      0 24px 48px -28px rgba(0, 0, 0, .90);
+    --w-toggle-on: #de7a35;
+    --w-input-bg: rgba(16, 11, 10, .90);
+    --w-input-border: rgba(240, 156, 88, .32);
+    --w-input-focus-border: rgba(246, 164, 91, .74);
+    --w-log-bg: #1d1310;
+    --w-log-border: rgba(240, 156, 88, .31);
+    --w-log-glow: rgba(235, 132, 58, .12);
+    --w-corner-opacity: .30;
+  }
+
+  /* Обёртки динамических списков: скрываются, когда внутренний список пуст. */
+  .frost-list-card:has(> .frost-list-body:empty) { display: none; }
+
+  /* Сезонное «природное стекло» для всех 4 сезонов (Вариант A, 0% CPU в простое).
+     Зима дополнительно сохраняет класс body.w-zima. */
+  .w-frost, .w-cap { display: none; }
+  body.w-season .g-card,
+  body.w-season .frost-panel,
+  body.w-season .upd {
+    position: relative;
+    border: 1px solid var(--w-border);
+    background: var(--w-card-bg);
+    box-shadow: var(--w-shadow);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
-  body.w-zima .g-card::before,
-  body.w-zima .upd::before { opacity: 0; }
-  body.w-zima .frost-panel { border-radius: var(--g-radius-card); padding: 14px 16px; }
-  body.w-zima #direct-mode-card { padding: 4px 16px; }
-  body.w-zima #direct-mode-card > .m-entry { border-bottom: 0; }
-  body.w-zima #blk-dion { padding: 14px 16px; }
-  body.w-zima [data-frost] > :not(.w-frost):not(.w-cap) { position: relative; z-index: 1; }
-  body.w-zima .w-frost {
+  body.w-season .g-card::before,
+  body.w-season .upd::before { opacity: 0; }
+  body.w-season .frost-panel { border-radius: var(--g-radius-card); padding: 14px 16px; }
+  body.w-season #direct-mode-card { padding: 4px 16px; }
+  body.w-season #direct-mode-card > .m-entry { border-bottom: 0; }
+  body.w-season #blk-dion { padding: 14px 16px; }
+  body.w-season [data-frost] > :not(.w-frost):not(.w-cap) { position: relative; z-index: 1; }
+  body.w-season .w-frost {
     display: block;
     position: absolute !important; inset: 0; border-radius: inherit; overflow: hidden;
     flex: none !important; margin: 0 !important; padding: 0 !important;
     pointer-events: none; user-select: none; z-index: 0;
   }
-  body.w-zima .w-frost-tex {
+  body.w-season .w-frost-tex {
     position: absolute; inset: 0; width: 100%; height: 100%; display: block;
     -webkit-mask-image:
       linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .55) 18px, transparent 52px),
@@ -115,34 +199,36 @@
       linear-gradient(to right,  #000 0, rgba(0, 0, 0, .50) 16px, transparent 48px),
       linear-gradient(to left,   #000 0, rgba(0, 0, 0, .50) 16px, transparent 48px);
   }
-  body.w-zima .w-corner {
+  body.w-season .w-corner {
     position: absolute; width: 78px; height: 78px; display: block;
-    pointer-events: none; user-select: none; opacity: .26;
+    pointer-events: none; user-select: none; opacity: var(--w-corner-opacity, .28);
   }
-  body.w-zima .w-c-tl { top: 0; left: 0; }
-  body.w-zima .w-c-tr { top: 0; right: 0; transform: scaleX(-1); }
-  body.w-zima .w-c-bl { bottom: 0; left: 0; transform: scaleY(-1); }
-  body.w-zima .w-c-br { bottom: 0; right: 0; transform: scale(-1, -1); }
-  body.w-zima .w-cap {
-    position: absolute !important; top: -1px; left: 24px; right: 24px; height: 16px;
+  body.w-season .w-c-tl { top: 0; left: 0; }
+  body.w-season .w-c-tr { top: 0; right: 0; transform: scaleX(-1); }
+  body.w-season .w-c-bl { bottom: 0; left: 0; transform: scaleY(-1); }
+  body.w-season .w-c-br { bottom: 0; right: 0; transform: scale(-1, -1); }
+  body.w-season .w-cap {
+    position: absolute !important; top: -1px; left: 24px; right: 24px; height: 18px;
     display: flex; justify-content: space-between; align-items: flex-start;
     flex: none !important; margin: 0 !important; padding: 0 !important;
-    pointer-events: none; user-select: none; overflow: visible; z-index: 2; opacity: .88;
+    pointer-events: none; user-select: none; overflow: visible; z-index: 2; opacity: .90;
   }
-  body.w-zima .w-cap svg { display: block; height: 16px; width: auto; max-width: 44%; overflow: visible; flex: none; }
-  body.w-zima .m-input {
-    background: linear-gradient(rgba(8, 14, 26, .86), rgba(8, 14, 26, .92)) padding-box,
-                linear-gradient(rgba(196, 230, 255, .34), rgba(154, 204, 255, .18)) border-box;
+  body.w-season .w-cap svg { display: block; height: 18px; width: auto; max-width: 44%; overflow: visible; flex: none; }
+  body.w-season:not(.w-zima) .switch input:checked + span { background: var(--w-toggle-on); }
+  body.w-season .m-input {
+    background: linear-gradient(var(--w-input-bg), var(--w-input-bg)) padding-box,
+                linear-gradient(var(--w-input-border), var(--w-input-border)) border-box;
   }
-  body.w-zima .m-input:focus {
-    background: linear-gradient(rgba(8, 14, 26, .90), rgba(8, 14, 26, .95)) padding-box,
-                linear-gradient(rgba(166, 214, 255, .72), rgba(111, 152, 255, .42)) border-box;
+  body.w-season .m-input:focus {
+    background: linear-gradient(var(--w-input-bg), var(--w-input-bg)) padding-box,
+                linear-gradient(var(--w-input-focus-border), var(--w-input-focus-border)) border-box;
   }
-  body.w-zima #log-note:not(:empty) {
-    background: #122038;
-    border: 1px solid rgba(186, 224, 255, .32);
-    box-shadow: inset 0 0 18px rgba(196, 230, 255, .12), 0 4px 16px rgba(0, 0, 0, .55);
+  body.w-season #log-note:not(:empty) {
+    background: var(--w-log-bg);
+    border: 1px solid var(--w-log-border);
+    box-shadow: inset 0 0 18px var(--w-log-glow), 0 4px 16px rgba(0, 0, 0, .55);
   }
+  #season-choice { max-width: 56%; color: var(--m-text); background: var(--w-input-bg, #171b2c); border: 1px solid var(--w-input-border, #53617b); border-radius: 12px; padding: 6px 8px; font: inherit; }
   #gear .crystal { transform-origin: center; transform-box: view-box; }
   #gear.spin img, #gear.spin .crystal { animation: gear-spin .35s cubic-bezier(.3, .7, .3, 1); }
   @keyframes gear-spin { from { transform: rotate(0); } to { transform: rotate(120deg); } }
@@ -239,7 +325,7 @@
   #log-note { position: relative; z-index: 4; }
   body.w-zima #log-note:not(:empty) { padding: 8px 14px; border-radius: 14px; }
   @media (max-height: 650px) {
-    body.w-zima #access-form { padding: 10px 12px; }
+    body.w-season #access-form { padding: 10px 12px; }
   }
 </style>
 </head>
@@ -282,7 +368,7 @@
         <img src="design/icons/gear.svg" alt="">
         <span class="season-icon spring" aria-hidden="true"><svg viewBox="0 0 40 40"><g fill="#f7fff0" transform="translate(20 20)"><ellipse cy="-10" rx="3.5" ry="8"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(45)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(90)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(135)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(180)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(225)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(270)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(315)"/><circle r="4.5" fill="#ffcb58"/></g></svg></span>
         <span class="season-icon summer" aria-hidden="true"><svg viewBox="0 0 40 40" fill="#ffe09a"><path d="M26 3C10 10 10 26 26 35 13 34 6 28 6 19S14 4 26 3Z"/><path d="M29 8l1.2 3.2L33.5 12l-3.3 1-1.2 3.1-1-3.1-3-1 3-.8zM34 22l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></span>
-        <span class="season-icon autumn" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 20C8 10 14 6 20 6s12 4 12 14Z" fill="#cf743b" stroke="#ffd6a2" stroke-width="1.5"/><path d="M17 20v10c0 3 6 3 6 0V20" fill="#ffe7bd"/><circle cx="14" cy="15" r="1.5" fill="#ffdfb4"/><circle cx="25" cy="12" r="1.5" fill="#ffdfb4"/></svg></span>
+        <span class="season-icon autumn" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M7 21C7 9 33 9 33 21Z" fill="#d94e34" stroke="#ffd6a2" stroke-width="1.2"/><circle cx="14" cy="15.5" r="2.1" fill="#fff"/><circle cx="22.5" cy="13.5" r="2.3" fill="#fff"/><circle cx="27.5" cy="17.2" r="1.7" fill="#fff"/><circle cx="19" cy="18" r="1.4" fill="#fff"/><path d="M16.5 21v9.5c0 2.8 7 2.8 7 0V21Z" fill="#f2e6d4"/></svg></span>
         <svg aria-hidden="true" focusable="false" viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5.56 8.72 A18.32 18.32 0 0 1 31.28 5.56" stroke="#E7F8FF" stroke-opacity=".74" stroke-width=".96"/>
           <circle cx="10.8" cy="4.4" r=".84" fill="white"/>
@@ -328,6 +414,17 @@
         <div class="texts"><div class="title">Запускать при входе</div>
           <div class="hint">туннель поднимется сам после входа в систему</div></div>
         <label class="switch"><input type="checkbox" id="autostart"><span></span></label>
+      </div>
+      <div class="m-entry" id="row-season" style="cursor:default">
+        <img src="design/icons/log.svg" alt="" style="visibility:hidden">
+        <div class="texts"><label class="title" for="season-choice">Оформление</label></div>
+        <select id="season-choice">
+          <option value="auto">Автоматически</option>
+          <option value="spring">Весна</option>
+          <option value="summer">Лето</option>
+          <option value="autumn">Осень</option>
+          <option value="winter">Зима</option>
+        </select>
       </div>
     </div>
     <div class="grow"></div>
@@ -557,10 +654,16 @@
   });
   $('hide').addEventListener('click', () => wails.Events.Emit('tray:hide-window'));
 
-  // --- зимнее «замёрзшее стекло» (эталон: веб-панель роутера 7.96.14) ---
+  // --- сезонное «природное стекло» для всех 4 сезонов (Вариант A) ---
   // Статический SVG-слой: фиксированный нерастягиваемый паттерн 220x220 +
-  // 4 угловых морозных узора 78x78 + тонкая верхняя наледь на главных карточках.
+  // 4 угловых сезонных узора 78x78 + декор верхней кромки (0% CPU в простое).
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const SEASON_MATRIX = {
+    spring: '0 0 0 0 0.56  0 0 0 0 0.96  0 0 0 0 0.78  0 0 0 0.34 -0.10',
+    summer: '0 0 0 0 1.00  0 0 0 0 0.84  0 0 0 0 0.44  0 0 0 0.32 -0.10',
+    autumn: '0 0 0 0 0.96  0 0 0 0 0.62  0 0 0 0 0.34  0 0 0 0.34 -0.10',
+    winter: '0 0 0 0 0.86  0 0 0 0 0.94  0 0 0 0 1  0 0 0 0.48 -0.14',
+  };
   let frostUid = 0;
   function svgEl(tag, attrs, parent) {
     const el = document.createElementNS(SVG_NS, tag);
@@ -568,7 +671,45 @@
     if (parent) parent.appendChild(el);
     return el;
   }
-  function makeFrostGlass(compact) {
+  function sakuraBlossom(parent, cx, cy, scale, opacity) {
+    const g = svgEl('g', { transform: 'translate(' + cx + ' ' + cy + ')' + (scale ? ' scale(' + scale + ')' : '') }, parent);
+    for (const [px, py] of [[0,-3.2],[3,-1],[1.9,2.6],[-1.9,2.6],[-3,-1]]) {
+      svgEl('circle', { cx: String(px), cy: String(py), r: '2.2', fill: '#ffc4df', opacity: String(opacity) }, g);
+    }
+    svgEl('circle', { cx: '0', cy: '0', r: '1.4', fill: '#ffe68c', opacity: String(Math.min(1, opacity + 0.12)) }, g);
+  }
+  function addCornerMotif(cs, season, compact) {
+    if (season === 'spring') {
+      svgEl('path', { d: 'M0,0 Q26,14 54,48 M14,8 Q24,4 32,9 M24,18 Q18,28 22,36 M36,30 Q48,26 56,31 M10,18 Q16,32 8,48', fill: 'none', stroke: '#9df5c6', 'stroke-width': '1.15', 'stroke-linecap': 'round', opacity: '0.58' }, cs);
+      svgEl('ellipse', { cx: '33', cy: '9.5', rx: '4.5', ry: '2.2', transform: 'rotate(-18 33 9.5)', fill: '#7ce8ad', opacity: '0.55' }, cs);
+      svgEl('ellipse', { cx: '21', cy: '36', rx: '4', ry: '2', transform: 'rotate(64 21 36)', fill: '#7ce8ad', opacity: '0.50' }, cs);
+      svgEl('ellipse', { cx: '55', cy: '31', rx: '4.2', ry: '2', transform: 'rotate(-12 55 31)', fill: '#7ce8ad', opacity: '0.48' }, cs);
+      sakuraBlossom(cs, 53, 47, '', 0.78);
+      svgEl('circle', { cx: '17', cy: '25', r: '2.1', fill: '#d9ffec', opacity: '0.52' }, cs);
+      return;
+    }
+    if (season === 'summer') {
+      svgEl('path', { d: 'M0,0 L48,48 M0,0 L62,24 M0,0 L24,62 M0,0 L66,8 M0,0 L8,66', stroke: '#ffd87a', 'stroke-width': '1.05', 'stroke-linecap': 'round', opacity: '0.42' }, cs);
+      svgEl('path', { d: 'M26,0 A26,26 0 0,1 0,26 M44,0 A44,44 0 0,1 0,44', fill: 'none', stroke: '#ffe5a3', 'stroke-width': '0.9', 'stroke-dasharray': '3 4', opacity: '0.45' }, cs);
+      svgEl('path', { d: 'M52,32 Q52,36 56,36 Q52,36 52,40 Q52,36 48,36 Q52,36 52,32 Z', fill: '#fff2bf', opacity: '0.78' }, cs);
+      svgEl('circle', { cx: '32', cy: '52', r: '1.8', fill: '#ffd87a', opacity: '0.62' }, cs);
+      return;
+    }
+    if (season === 'autumn') {
+      svgEl('path', { d: 'M0,0 Q26,16 52,50 M16,10 L28,6 M28,20 L42,16 M18,22 Q18,36 10,48', fill: 'none', stroke: '#f5b067', 'stroke-width': '1.1', 'stroke-linecap': 'round', opacity: '0.52' }, cs);
+      svgEl('path', { d: 'M52,44 L55,49 L61,48 L57,53 L60,58 L54,56 L51,61 L50,55 L44,54 L49,50 Z', fill: '#f39d4b', opacity: '0.62' }, cs);
+      svgEl('path', { d: 'M27,2 C30,6 30,9 27,11 C24,9 24,6 27,2 Z', fill: '#ffd8a8', opacity: '0.45' }, cs);
+      svgEl('circle', { cx: '15', cy: '36', r: '2.8', fill: 'rgba(255,220,185,0.22)', stroke: 'rgba(255,232,204,0.58)', 'stroke-width': '0.8' }, cs);
+      svgEl('circle', { cx: '14.2', cy: '35', r: '0.8', fill: '#fff4e6', opacity: '0.85' }, cs);
+      svgEl('circle', { cx: '40', cy: '14', r: '2.1', fill: 'rgba(255,220,185,0.22)', stroke: 'rgba(255,232,204,0.55)', 'stroke-width': '0.7' }, cs);
+      return;
+    }
+    const frondD = compact
+      ? 'M0,0 Q22,12 44,34 M12,7 L22,2 M24,16 L36,12 M32,24 L26,35 M12,18 Q15,28 8,40'
+      : 'M0,0 Q30,16 58,52 M12,7 L24,2 M24,15 L38,11 M35,26 L50,23 M44,38 L37,50 M16,20 Q20,34 10,50 M18,32 L29,36';
+    svgEl('path', { d: frondD, fill: 'none', stroke: '#dcf0ff', 'stroke-width': '1.0', 'stroke-linecap': 'round' }, cs);
+  }
+  function makeFrostGlass(compact, season) {
     frostUid++;
     const fid = 'wfN' + frostUid, pid = 'wfP' + frostUid;
     const box = document.createElement('div');
@@ -579,25 +720,60 @@
     const defs = svgEl('defs', {}, svg);
     const flt = svgEl('filter', { id: fid, x: '0', y: '0', width: '220', height: '220', filterUnits: 'userSpaceOnUse' }, defs);
     svgEl('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.042', numOctaves: '3', seed: String(17 + frostUid * 13), result: 'n' }, flt);
-    svgEl('feColorMatrix', { type: 'matrix', values: '0 0 0 0 0.86  0 0 0 0 0.94  0 0 0 0 1  0 0 0 0.48 -0.14', in: 'n' }, flt);
+    svgEl('feColorMatrix', { type: 'matrix', values: SEASON_MATRIX[season] || SEASON_MATRIX.winter, in: 'n' }, flt);
     const pat = svgEl('pattern', { id: pid, width: '220', height: '220', patternUnits: 'userSpaceOnUse' }, defs);
     svgEl('rect', { x: '0', y: '0', width: '220', height: '220', filter: 'url(#' + fid + ')' }, pat);
     svgEl('rect', { x: '0', y: '0', width: '100%', height: '100%', fill: 'url(#' + pid + ')', opacity: compact ? '0.78' : '0.86' }, svg);
 
-    const frondD = compact
-      ? 'M0,0 Q22,12 44,34 M12,7 L22,2 M24,16 L36,12 M32,24 L26,35 M12,18 Q15,28 8,40'
-      : 'M0,0 Q30,16 58,52 M12,7 L24,2 M24,15 L38,11 M35,26 L50,23 M44,38 L37,50 M16,20 Q20,34 10,50 M18,32 L29,36';
     for (const c of ['w-c-tl', 'w-c-tr', 'w-c-bl', 'w-c-br']) {
       const cs = svgEl('svg', { viewBox: '0 0 78 78', class: 'w-corner ' + c }, box);
-      svgEl('path', { d: frondD, fill: 'none', stroke: '#dcf0ff', 'stroke-width': '1.0', 'stroke-linecap': 'round' }, cs);
+      addCornerMotif(cs, season, compact);
     }
     return box;
   }
-  function makeCluster(side, dense) {
+  function makeCluster(side, dense, season) {
     frostUid++;
     const gradId = 'wCapG' + frostUid;
     const W = dense ? 140 : 108;
-    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' 22', preserveAspectRatio: side === 'l' ? 'xMinYMin meet' : 'xMaxYMin meet' });
+    const H = season === 'winter' ? 22 : 24;
+    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: side === 'l' ? 'xMinYMin meet' : 'xMaxYMin meet' });
+    if (season === 'spring') {
+      const grp = svgEl('g', side === 'r' ? { transform: 'translate(' + W + ',0) scale(-1,1)' } : {}, svg);
+      svgEl('path', { d: 'M4,4 Q36,1 72,5 Q102,8 ' + (W - 12) + ',3', fill: 'none', stroke: '#7feab0', 'stroke-width': '1.6', 'stroke-linecap': 'round', opacity: '0.72' }, grp);
+      svgEl('ellipse', { cx: '26', cy: '5.5', rx: '6', ry: '2.7', transform: 'rotate(14 26 5.5)', fill: '#67dc9a', opacity: '0.85' }, grp);
+      svgEl('ellipse', { cx: '52', cy: '3', rx: '5.5', ry: '2.4', transform: 'rotate(-14 52 3)', fill: '#8ef3ba', opacity: '0.80' }, grp);
+      svgEl('ellipse', { cx: '78', cy: '7', rx: '5.8', ry: '2.5', transform: 'rotate(18 78 7)', fill: '#67dc9a', opacity: '0.82' }, grp);
+      if (dense) svgEl('ellipse', { cx: '108', cy: '5', rx: '5.5', ry: '2.4', transform: 'rotate(-16 108 5)', fill: '#8ef3ba', opacity: '0.75' }, grp);
+      svgEl('path', { d: 'M38,6 C40,10 40,13 38,14.5 C36,13 36,10 38,6 Z', fill: '#c4ffe4', opacity: '0.75' }, grp);
+      svgEl('circle', { cx: '37.4', cy: '11.5', r: '0.7', fill: '#ffffff' }, grp);
+      const d2x = dense ? 94 : 66;
+      svgEl('path', { d: 'M' + d2x + ',7 C' + (d2x + 2) + ',11 ' + (d2x + 2) + ',14 ' + d2x + ',15.5 C' + (d2x - 2) + ',14 ' + (d2x - 2) + ',11 ' + d2x + ',7 Z', fill: '#c4ffe4', opacity: '0.70' }, grp);
+      sakuraBlossom(grp, dense ? 64 : 44, 6.5, '0.92', 0.95);
+      return svg;
+    }
+    if (season === 'summer') {
+      const defs = svgEl('defs', {}, svg);
+      const lg = svgEl('linearGradient', { id: gradId, x1: '0%', y1: '0%', x2: '100%', y2: '0%' }, defs);
+      svgEl('stop', { offset: '0%', 'stop-color': '#ffd56b', 'stop-opacity': '0' }, lg);
+      svgEl('stop', { offset: '35%', 'stop-color': '#fff0b8', 'stop-opacity': '0.92' }, lg);
+      svgEl('stop', { offset: '70%', 'stop-color': '#ffba42', 'stop-opacity': '0.75' }, lg);
+      svgEl('stop', { offset: '100%', 'stop-color': '#ffba42', 'stop-opacity': '0' }, lg);
+      const grp = svgEl('g', side === 'r' ? { transform: 'translate(' + W + ',0) scale(-1,1)' } : {}, svg);
+      svgEl('ellipse', { cx: String(W * 0.48), cy: '4', rx: String(W * 0.42), ry: '3.2', fill: 'url(#' + gradId + ')', opacity: '0.85' }, grp);
+      svgEl('path', { d: 'M24,4 L18,14 M46,4 L46,16 M68,4 L74,14' + (dense ? ' M96,4 L104,13' : ''), stroke: '#ffe699', 'stroke-width': '1.1', 'stroke-linecap': 'round', opacity: '0.52' }, grp);
+      svgEl('path', { d: 'M46,0 Q46,4.5 50.5,4.5 Q46,4.5 46,9 Q46,4.5 41.5,4.5 Q46,4.5 46,0 Z', fill: '#fff7d6' }, grp);
+      return svg;
+    }
+    if (season === 'autumn') {
+      const grp = svgEl('g', side === 'r' ? { transform: 'translate(' + W + ',0) scale(-1,1)' } : {}, svg);
+      svgEl('path', { d: 'M6,4 Q44,2 82,5 Q108,7 ' + (W - 10) + ',3.5', fill: 'none', stroke: '#d98744', 'stroke-width': '1.3', 'stroke-linecap': 'round', opacity: '0.58' }, grp);
+      svgEl('path', { d: 'M28,2 L30.5,6.5 L35,6 L31.8,9.2 L33.5,13.5 L29.2,11.5 L26.5,14.5 L26,10 L21.5,9 L25.5,6.5 Z', fill: '#f5a54a', opacity: '0.92' }, grp);
+      svgEl('path', { d: 'M68,3 L70,6.8 L74,6.5 L71.2,9.2 L72.5,12.8 L69,11.2 L66.8,13.8 L66.4,10 L62.5,9.2 L66,7 Z', fill: '#e06738', opacity: '0.88' }, grp);
+      if (dense) svgEl('path', { d: 'M104,2.5 L106,6 L110,5.8 L107.2,8.4 L108.5,12 L105,10.5 L103,13 L102.5,9.2 L99,8.5 L102.2,6.2 Z', fill: '#f7c459', opacity: '0.85' }, grp);
+      svgEl('path', { d: 'M48,5.5 C50.4,10.2 50.4,14 48,15.8 C45.6,14 45.6,10.2 48,5.5 Z', fill: 'rgba(255,222,186,0.45)', stroke: 'rgba(255,236,214,0.72)', 'stroke-width': '0.7' }, grp);
+      svgEl('circle', { cx: '47.2', cy: '12', r: '0.8', fill: '#ffffff' }, grp);
+      return svg;
+    }
     const defs = svgEl('defs', {}, svg);
     const lg = svgEl('linearGradient', { id: gradId, x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, defs);
     svgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.94' }, lg);
@@ -630,39 +806,43 @@
     svgEl('path', { d: drift, fill: 'none', stroke: '#ffffff', 'stroke-width': '0.8', opacity: '0.80' }, svg);
     return svg;
   }
-  function makeCap(dense) {
+  function makeCap(dense, season) {
     const wrap = document.createElement('div');
     wrap.className = 'w-cap';
     wrap.setAttribute('aria-hidden', 'true');
-    wrap.appendChild(makeCluster('l', dense));
-    wrap.appendChild(makeCluster('r', dense));
+    wrap.appendChild(makeCluster('l', dense, season));
+    wrap.appendChild(makeCluster('r', dense, season));
     return wrap;
   }
-  function syncWinterFrost(winter) {
-    if (document.body) document.body.classList.toggle('w-zima', winter);
+  function syncSeasonalGlass(season) {
+    const active = !!SEASON_MATRIX[season];
+    if (document.body) {
+      document.body.classList.toggle('w-season', active);
+      document.body.classList.toggle('w-zima', season === 'winter');
+    }
     if (!document.createElementNS) return;
     for (const el of document.querySelectorAll('[data-frost]')) {
-      if (winter) {
-        if (el.dataset.wfrost === '1') continue;
+      if (active && el.dataset.wseason === season) continue;
+      for (const n of Array.from(el.children || [])) {
+        if (n.classList && (n.classList.contains('w-frost') || n.classList.contains('w-cap'))) n.remove();
+      }
+      if (active) {
         const kind = el.dataset.frost || 'compact';
         const compact = kind !== 'full';
-        el.insertBefore(makeFrostGlass(compact), el.firstChild || null);
-        if (kind !== 'compact-nocap') el.appendChild(makeCap(kind === 'full'));
-        el.dataset.wfrost = '1';
-      } else if (el.dataset.wfrost === '1') {
-        for (const n of Array.from(el.children || [])) {
-          if (n.classList && (n.classList.contains('w-frost') || n.classList.contains('w-cap'))) n.remove();
-        }
-        el.dataset.wfrost = '';
+        el.insertBefore(makeFrostGlass(compact, season), el.firstChild || null);
+        if (kind !== 'compact-nocap') el.appendChild(makeCap(kind === 'full', season));
+        el.dataset.wseason = season;
+      } else {
+        el.dataset.wseason = '';
       }
     }
   }
 
   // --- планета — она же кнопка ---
-  const planet = new MeridianPlanet($('planet'), 220, (winter, season) => {
+  const planet = new MeridianPlanet($('planet'), 220, (_winter, season) => {
     for (const name of ['winter','spring','summer','autumn']) $('gear').classList.toggle(name, season === name);
     if (document.body) document.body.dataset.season = season;
-    syncWinterFrost(!!winter);
+    syncSeasonalGlass(season);
   });
   let S = { state: 'disconnected', has_key: false };
   $('planet').addEventListener('click', (ev) => {
@@ -832,6 +1012,11 @@
   $('support-email').addEventListener('click', () => wails.Events.Emit('open-url', 'mailto:support@meridianvpn.org'));
   wails.Events.On('logs-result', (ev) => { const d = ev.data || {}; $('log-note').textContent = d.message || ''; $('log-note').className = 'note' + (d.ok ? '' : ' bad'); });
   $('autostart').addEventListener('change', () => wails.Events.Emit('autostart:set', $('autostart').checked));
+  $('season-choice').addEventListener('change', () => {
+    const v = $('season-choice').value;
+    planet.setSeason(v);
+    wails.Events.Emit('season:set', v);
+  });
 
   // --- обновления (update.go) ---
   $('version').addEventListener('click', () => wails.Events.Emit('update:check'));
@@ -855,6 +1040,7 @@
   const PLANET = { disconnected: 'off', error: 'off', connecting: 'busy', connected: 'connected' };
   function render(s) {
     const season = ['winter','spring','summer','autumn'].includes(s.season) ? s.season : 'auto';
+    $('season-choice').value = season;
     planet.setSeason(season);
     S = s;
     planet.setState(PLANET[s.state] || 'off');

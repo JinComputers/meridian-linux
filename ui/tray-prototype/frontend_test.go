@@ -12,7 +12,7 @@ import (
 // TestFrontendScriptParses — скрипт страницы разбирается. Урок 0.4.7:
 // настоящий перевод строки внутри JS-строки ломал весь <script
 // type="module"> — окно мёртвое (ни планеты, ни кнопок), а Go-сборка и
-// тесты зелёные. Нет node — пропуск (сборка .app проверяет сама).
+// тесты зелёные. Нет node — пропуск (сборка проверяет сама).
 func TestFrontendScriptParses(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
@@ -60,7 +60,7 @@ func TestFrontendLiteralElementIDsExist(t *testing.T) {
 	}
 }
 
-func TestFrontendWinterFrostedGlass(t *testing.T) {
+func TestFrontendSeasonalGlass(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node не найден")
@@ -87,7 +87,7 @@ func TestFrontendWinterFrostedGlass(t *testing.T) {
 		frostSetup += "frostEls.push(makeFrostHost(" + strconv.Quote(string(m[1])) + "));\n"
 	}
 	setup := `
-const events = {}, elements = {}, frostEls = [];
+const events = {}, emitted = [], elements = {}, frostEls = [];
 const navigator = {};
 function makeClassList(el) {
   const classes = new Set();
@@ -127,55 +127,150 @@ const document = {
   createElementNS(_ns, tag){ return element(tag); },
   activeElement: null
 };
-const wails = { Events: { On(n,f){ events[n] = f; }, Emit(){} } };
+const wails = { Events: { On(n,f){ events[n] = f; }, Emit(n,d){ emitted.push([n, d]); } } };
 class MeridianPlanet {
   constructor(_c, _s, cb){ this.cb = cb; this.enabled = true; this.cb(false, 'spring'); }
   setState(){} setEnabled(){} setRelay(){}
-  setSeason(s){ this.cb(s === 'winter', s); }
+  setSeason(s){ const resolved = s === 'auto' ? 'spring' : s; this.cb(resolved === 'winter', resolved); }
 }
 function walk(node, fn) { fn(node); for (const c of node.children || []) walk(c, fn); }
 `
 	script := regexp.MustCompile(`(?m)^\s*import \* as wails from [^;]+;`).ReplaceAll(block[1], nil)
 	assertions := `
-// Вне зимнего сезона: без w-zima и без SVG-слоёв изморози.
-if (body.classList.contains('w-zima')) throw Error('w-zima must be off in spring');
-for (const h of frostEls) if (h.children.length !== 0) throw Error('frost nodes must not exist in spring');
-
-// Зимний сезон: w-zima, нерастягиваемый 220x220 pattern, 4 угловых 78x78 SVG и w-cap на главных карточках.
-events.state({data:{state:'disconnected', season:'winter'}});
-if (!body.classList.contains('w-zima') || body.dataset.season !== 'winter') throw Error('w-zima not enabled in winter');
-for (const h of frostEls) {
-  const frost = h.children.find((c) => c.classList.contains('w-frost'));
-  if (!frost) throw Error('missing .w-frost on ' + h.dataset.frost);
-  let hasPattern = false, hasTurb = false, corners = 0;
-  walk(frost, (n) => {
-    if (n.tagName === 'pattern' && n.attrs.width === '220' && n.attrs.height === '220' && n.attrs.patternUnits === 'userSpaceOnUse') hasPattern = true;
-    if (n.tagName === 'feTurbulence' && n.attrs.type === 'fractalNoise') hasTurb = true;
-    if (n.tagName === 'svg' && n.attrs.viewBox === '0 0 78 78' && n.classList.contains('w-corner')) corners++;
-  });
-  if (!hasPattern || !hasTurb || corners !== 4) throw Error('invalid frost SVG structure: pattern=' + hasPattern + ' turb=' + hasTurb + ' corners=' + corners);
-  const cap = h.children.find((c) => c.classList.contains('w-cap'));
-  if (h.dataset.frost === 'compact-nocap' && cap) throw Error('unexpected .w-cap on compact-nocap');
-  if (h.dataset.frost !== 'compact-nocap' && !cap) throw Error('missing .w-cap on ' + h.dataset.frost);
+const expectedMatrix = {
+  spring: '0 0 0 0 0.56  0 0 0 0 0.96  0 0 0 0 0.78  0 0 0 0.34 -0.10',
+  summer: '0 0 0 0 1.00  0 0 0 0 0.84  0 0 0 0 0.44  0 0 0 0.32 -0.10',
+  autumn: '0 0 0 0 0.96  0 0 0 0 0.62  0 0 0 0 0.34  0 0 0 0.34 -0.10',
+  winter: '0 0 0 0 0.86  0 0 0 0 0.94  0 0 0 0 1  0 0 0 0.48 -0.14',
+};
+function assertSeason(season) {
+  if (!body.classList.contains('w-season') || body.dataset.season !== season) {
+    throw Error('w-season/dataset mismatch for ' + season);
+  }
+  if (body.classList.contains('w-zima') !== (season === 'winter')) {
+    throw Error('w-zima flag wrong for ' + season);
+  }
+  for (const h of frostEls) {
+    const frosts = h.children.filter((c) => c.classList.contains('w-frost'));
+    if (frosts.length !== 1) throw Error(season + ' expected 1 .w-frost, got ' + frosts.length);
+    let hasPattern = false, hasTurb = false, matrixVal = '', corners = 0;
+    walk(frosts[0], (n) => {
+      if (n.tagName === 'pattern' && n.attrs.width === '220' && n.attrs.height === '220' && n.attrs.patternUnits === 'userSpaceOnUse') hasPattern = true;
+      if (n.tagName === 'feTurbulence' && n.attrs.type === 'fractalNoise') hasTurb = true;
+      if (n.tagName === 'feColorMatrix') matrixVal = n.attrs.values;
+      if (n.tagName === 'svg' && n.attrs.viewBox === '0 0 78 78' && n.classList.contains('w-corner')) corners++;
+    });
+    if (!hasPattern || !hasTurb || corners !== 4 || matrixVal !== expectedMatrix[season]) {
+      throw Error(season + ' invalid frost SVG: pattern=' + hasPattern + ' turb=' + hasTurb + ' corners=' + corners + ' matrix=' + matrixVal);
+    }
+    const caps = h.children.filter((c) => c.classList.contains('w-cap'));
+    if (h.dataset.frost === 'compact-nocap' && caps.length !== 0) throw Error(season + ' unexpected .w-cap on compact-nocap');
+    if (h.dataset.frost !== 'compact-nocap' && caps.length !== 1) throw Error(season + ' expected 1 .w-cap on ' + h.dataset.frost);
+  }
 }
 
-// Идемпотентность: повторный рендер зимой не дублирует слои.
-events.state({data:{state:'connected', season:'winter'}});
-for (const h of frostEls) {
-  const frosts = h.children.filter((c) => c.classList.contains('w-frost'));
-  if (frosts.length !== 1) throw Error('duplicate .w-frost nodes: ' + frosts.length);
+for (const s of ['spring', 'summer', 'autumn', 'winter', 'spring']) {
+  events.state({data:{state:'disconnected', season:s}});
+  assertSeason(s);
+  events.state({data:{state:'connected', season:s}});
+  assertSeason(s);
 }
 
-// Наступление весны (1 марта): автоматическое выключение и очистка слоёв.
-events.state({data:{state:'disconnected', season:'spring'}});
-if (body.classList.contains('w-zima') || body.dataset.season !== 'spring') throw Error('w-zima did not turn off in spring');
-for (const h of frostEls) if (h.children.length !== 0) throw Error('frost nodes leaked after winter ended');
+// Ручной выбор сезона в настройках синхронно обновляет стекло и шлёт season:set.
+elements['season-choice'].value = 'autumn';
+elements['season-choice'].handlers.change();
+assertSeason('autumn');
+if (!emitted.some(([ev, val]) => ev === 'season:set' && val === 'autumn')) {
+  throw Error('manual season change did not emit season:set');
+}
 `
-	f := filepath.Join(t.TempDir(), "frontend-winter-frost.cjs")
+	f := filepath.Join(t.TempDir(), "frontend-seasonal-glass.cjs")
 	if err := os.WriteFile(f, []byte(setup+string(script)+assertions), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := exec.Command(node, f).CombinedOutput(); err != nil {
-		t.Fatalf("winter frosted glass test failed: %s", out)
+		t.Fatalf("seasonal glass test failed: %s", out)
+	}
+}
+
+func TestSeasonalCalendarAndSatellite(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node не найден")
+	}
+	seasonJS, err := os.ReadFile(filepath.Join("frontend", "design", "season.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	planetJS, err := os.ReadFile(filepath.Join("frontend", "design", "planet.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	harness := `
+const window = { innerWidth: 360, innerHeight: 720, addEventListener(){}, MeridianSeason: null };
+const document = { hidden: false, addEventListener(){} };
+const performance = { now(){ return 1000; } };
+function setTimeout(){ return 1; }
+function clearTimeout(){}
+function requestAnimationFrame(){ return 1; }
+function cancelAnimationFrame(){}
+class Path2D { moveTo(){} lineTo(){} closePath(){} }
+` + string(seasonJS) + "\n" + string(planetJS) + `
+const S = window.MeridianSeason;
+const cases = [
+  [2026, 0, 1, 'winter'],
+  [2024, 1, 29, 'winter'],
+  [2026, 1, 28, 'winter'],
+  [2026, 2, 1, 'spring'],
+  [2026, 4, 31, 'spring'],
+  [2026, 5, 1, 'summer'],
+  [2026, 7, 31, 'summer'],
+  [2026, 8, 1, 'autumn'],
+  [2026, 10, 30, 'autumn'],
+  [2026, 11, 1, 'autumn'],
+  [2026, 11, 2, 'winter'],
+  [2026, 11, 31, 'winter'],
+];
+for (const [y, m, d, want] of cases) {
+  const got = S.forDate(new Date(y, m, d));
+  if (got !== want) throw Error('forDate ' + y + '-' + (m+1) + '-' + d + ' got ' + got + ', want ' + want);
+}
+
+const colors = [];
+const gradStops = [];
+const ctx = {
+  setTransform(){}, clearRect(){}, save(){}, restore(){}, translate(){}, scale(){}, rotate(){},
+  beginPath(){}, arc(){}, ellipse(){}, moveTo(){}, lineTo(){}, quadraticCurveTo(){}, bezierCurveTo(){}, closePath(){}, clip(){},
+  stroke(){}, fillRect(){},
+  fill(){ colors.push(this.fillStyle); },
+  createRadialGradient(){
+    return { addColorStop(_o, c){ gradStops.push(c); } };
+  }
+};
+const canvas = { style:{}, setAttribute(){}, addEventListener(){}, getContext(){ return ctx; } };
+const p = new window.MeridianPlanet(canvas, 220);
+p.setState('connected');
+
+const checks = [
+  ['spring', '#7ee898', 'rgba(92, 214, 124, 0.72)'],
+  ['summer', '#ffd86b', 'rgba(255, 208, 92, 0.78)'],
+  ['autumn', '#de7a35', 'rgba(222, 122, 53, 0.75)'],
+  ['winter', '#6F98FF', 'rgba(255,255,255,0.55)'],
+];
+for (const [season, wantCore, wantGlow] of checks) {
+  colors.length = 0;
+  gradStops.length = 0;
+  p.setSeason(season);
+  p.draw(1200);
+  if (!colors.includes(wantCore)) throw Error(season + ' missing satellite/star core ' + wantCore + ' in ' + JSON.stringify(colors));
+  if (!gradStops.includes(wantGlow)) throw Error(season + ' missing satellite/star glow ' + wantGlow + ' in ' + JSON.stringify(gradStops));
+}
+`
+	f := filepath.Join(t.TempDir(), "season-calendar-sat.cjs")
+	if err := os.WriteFile(f, []byte(harness), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command(node, f).CombinedOutput(); err != nil {
+		t.Fatalf("seasonal calendar/satellite test failed: %s", out)
 	}
 }

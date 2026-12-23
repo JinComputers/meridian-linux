@@ -162,6 +162,7 @@ type settings struct {
 	// KeyTier — тариф ключа из /v1/key (core.KeyTier): "basic" — «Базовый»,
 	// пусто — премиум. Последнее известное значение: служба молчит — не
 	// трогаем (решение владельца через кота 1, 16.10).
+	Season         string             `json:"season,omitempty"`
 	KeyTier        string             `json:"key_tier,omitempty"`
 	Partner        *core.PartnerUsage `json:"partner,omitempty"`
 	RoutingKeyHash string             `json:"routing_key_hash,omitempty"`
@@ -584,6 +585,14 @@ func main() {
 	on("logs:save", func(any) { go a.saveLogs() })
 	on("logs:share", func(any) { go a.shareLogs() })
 	on("logs:copy", func(any) { go a.copyLogs() })
+	on("season:set", func(d any) {
+		season, _ := d.(string)
+		switch season {
+		case "auto", "winter", "spring", "summer", "autumn":
+			updateSettings(func(s *settings) { s.Season = season })
+			a.applyLocal()
+		}
+	})
 	on("autostart:set", func(d any) {
 		want, _ := d.(bool)
 		if _, enabled := autostartState(); enabled != want {
@@ -1743,6 +1752,7 @@ func (a *app) applyLocal() {
 		"black_domains":       black,
 		"tunnel_apps":         st.TunnelApps,
 		"black_count":         len(core.ParseDirectDomains(black)),
+		"season":              st.Season,
 		"autostart":           auto,
 		"autostart_available": avail,
 		"access_text":         accessText(st),

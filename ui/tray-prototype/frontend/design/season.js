@@ -3,10 +3,15 @@
   'use strict';
   const seasons = ['winter', 'spring', 'summer', 'autumn'];
 
+  // Unified calendar: Spring Mar 1 - May 31, Summer Jun 1 - Aug 31,
+  // Autumn Sep 1 - Dec 1 (inclusive), Winter Dec 2 - Feb 28/29.
   function forDate(date) {
     const month = date.getMonth();
-    return month < 2 || month === 11 ? 'winter'
-      : month < 5 ? 'spring' : month < 8 ? 'summer' : 'autumn';
+    const day = date.getDate();
+    if ((month === 11 && day >= 2) || month < 2) return 'winter';
+    if (month < 5) return 'spring';
+    if (month < 8) return 'summer';
+    return 'autumn';
   }
 
   function resolve(preference, date) {
