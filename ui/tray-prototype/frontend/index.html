@@ -39,7 +39,112 @@
   .icon-button { cursor: pointer; }
   /* Шестерёнка при нажатии чуть поворачивается (просьба владельца 21.10). */
   #gear img { transition: none; }
-  #gear.spin img { animation: gear-spin .35s cubic-bezier(.3, .7, .3, 1); }
+  #gear svg, #gear.winter img { display: none; }
+  #gear.winter svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+  #gear .season-icon { display: none; position:absolute; inset:0; align-items:center; justify-content:center; font-size:29px; line-height:1; pointer-events:none; }
+  #gear.spring img, #gear.summer img, #gear.autumn img { display:none; }
+  #gear.spring .season-icon.spring, #gear.summer .season-icon.summer, #gear.autumn .season-icon.autumn { display:flex; }
+  #gear.spring .season-icon { color:#f9fff0; } #gear.summer .season-icon { color:#ffe09a; } #gear.autumn .season-icon { color:#f7b578; }
+  #gear.spring { background:transparent; } #gear.spring::before { display:none; }
+  #gear .season-icon svg { display:block; width:35px; height:35px; }
+  body[data-season="winter"] {
+    --g-bg: linear-gradient(#09101f, #04070e);
+    --g-glow-blue: radial-gradient(ellipse at 25% 0%, rgba(110, 178, 255, .16), transparent 64%);
+    --g-glow-violet: radial-gradient(ellipse at 85% 48%, rgba(86, 148, 232, .11), transparent 60%);
+    --g-card-fill: linear-gradient(180deg, rgba(20, 32, 54, .84), rgba(13, 20, 34, .88));
+    --g-card-border: linear-gradient(rgba(206, 232, 255, .36) 0%, rgba(164, 208, 255, .16) 60%, rgba(140, 192, 255, .10) 100%);
+    --g-icon: #dcf0ff;
+  }
+  body[data-season="spring"] { --g-glow-blue:radial-gradient(ellipse at 30% 0%,rgba(55,145,86,.18),transparent 65%); --g-glow-violet:radial-gradient(ellipse at 85% 40%,rgba(94,147,78,.10),transparent 60%); }
+  body[data-season="summer"] { --g-glow-blue:radial-gradient(ellipse at 30% 0%,rgba(192,119,38,.20),transparent 65%); --g-glow-violet:radial-gradient(ellipse at 85% 40%,rgba(211,148,48,.09),transparent 60%); }
+  body[data-season="autumn"] { --g-glow-blue:radial-gradient(ellipse at 30% 0%,rgba(173,82,39,.20),transparent 65%); --g-glow-violet:radial-gradient(ellipse at 85% 40%,rgba(171,96,39,.10),transparent 60%); }
+  body[data-season="spring"] { --g-card-fill:linear-gradient(rgba(140,210,157,.10),rgba(255,255,255,.018)); --g-icon:#cbeed3; }
+  body[data-season="summer"] { --g-card-fill:linear-gradient(rgba(255,207,120,.10),rgba(255,255,255,.018)); --g-icon:#ffe0ac; }
+  body[data-season="autumn"] { --g-card-fill:linear-gradient(rgba(242,170,106,.10),rgba(255,255,255,.018)); --g-icon:#f3c6a5; }
+
+  /* Обёртки динамических списков: скрываются, когда внутренний список пуст. */
+  .frost-list-card:has(> .frost-list-body:empty) { display: none; }
+
+  /* Зимнее «замёрзшее стекло» (эталон: веб-панель роутера 7.96.14).
+     Включается строго вместе с зимней планетой (body.w-zima), 1 марта
+     автоматически отключается. Статический слой (0% CPU в простое). */
+  .w-frost, .w-cap { display: none; }
+  body.w-zima .g-card,
+  body.w-zima .frost-panel,
+  body.w-zima .upd {
+    position: relative;
+    border: 1px solid rgba(186, 224, 255, .30);
+    background:
+      radial-gradient(220px 140px at 0% 0%, rgba(220, 242, 255, .20) 0%, rgba(164, 212, 255, .06) 45%, transparent 78%),
+      radial-gradient(220px 140px at 100% 0%, rgba(214, 238, 255, .18) 0%, rgba(148, 200, 255, .055) 45%, transparent 78%),
+      radial-gradient(200px 130px at 0% 100%, rgba(194, 228, 255, .14) 0%, transparent 74%),
+      radial-gradient(200px 130px at 100% 100%, rgba(202, 232, 255, .15) 0%, transparent 74%),
+      linear-gradient(180deg, rgba(19, 30, 50, .86) 0%, rgba(13, 20, 34, .91) 120px, rgba(16, 26, 44, .89) 100%);
+    box-shadow:
+      inset 1.5px 1.5px 0 rgba(242, 250, 255, .48),
+      inset -1px -1px 0 rgba(180, 220, 255, .26),
+      inset 0 0 34px rgba(196, 230, 255, .14),
+      inset 0 20px 38px -20px rgba(226, 244, 255, .34),
+      0 24px 48px -28px rgba(0, 0, 0, .90);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  body.w-zima .g-card::before,
+  body.w-zima .upd::before { opacity: 0; }
+  body.w-zima .frost-panel { border-radius: var(--g-radius-card); padding: 14px 16px; }
+  body.w-zima #direct-mode-card { padding: 4px 16px; }
+  body.w-zima #direct-mode-card > .m-entry { border-bottom: 0; }
+  body.w-zima #blk-dion { padding: 14px 16px; }
+  body.w-zima [data-frost] > :not(.w-frost):not(.w-cap) { position: relative; z-index: 1; }
+  body.w-zima .w-frost {
+    display: block;
+    position: absolute !important; inset: 0; border-radius: inherit; overflow: hidden;
+    flex: none !important; margin: 0 !important; padding: 0 !important;
+    pointer-events: none; user-select: none; z-index: 0;
+  }
+  body.w-zima .w-frost-tex {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    -webkit-mask-image:
+      linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .55) 18px, transparent 52px),
+      linear-gradient(to top,    #000 0, rgba(0, 0, 0, .55) 18px, transparent 52px),
+      linear-gradient(to right,  #000 0, rgba(0, 0, 0, .50) 16px, transparent 48px),
+      linear-gradient(to left,   #000 0, rgba(0, 0, 0, .50) 16px, transparent 48px);
+    mask-image:
+      linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .55) 18px, transparent 52px),
+      linear-gradient(to top,    #000 0, rgba(0, 0, 0, .55) 18px, transparent 52px),
+      linear-gradient(to right,  #000 0, rgba(0, 0, 0, .50) 16px, transparent 48px),
+      linear-gradient(to left,   #000 0, rgba(0, 0, 0, .50) 16px, transparent 48px);
+  }
+  body.w-zima .w-corner {
+    position: absolute; width: 78px; height: 78px; display: block;
+    pointer-events: none; user-select: none; opacity: .26;
+  }
+  body.w-zima .w-c-tl { top: 0; left: 0; }
+  body.w-zima .w-c-tr { top: 0; right: 0; transform: scaleX(-1); }
+  body.w-zima .w-c-bl { bottom: 0; left: 0; transform: scaleY(-1); }
+  body.w-zima .w-c-br { bottom: 0; right: 0; transform: scale(-1, -1); }
+  body.w-zima .w-cap {
+    position: absolute !important; top: -1px; left: 24px; right: 24px; height: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    flex: none !important; margin: 0 !important; padding: 0 !important;
+    pointer-events: none; user-select: none; overflow: visible; z-index: 2; opacity: .88;
+  }
+  body.w-zima .w-cap svg { display: block; height: 16px; width: auto; max-width: 44%; overflow: visible; flex: none; }
+  body.w-zima .m-input {
+    background: linear-gradient(rgba(8, 14, 26, .86), rgba(8, 14, 26, .92)) padding-box,
+                linear-gradient(rgba(196, 230, 255, .34), rgba(154, 204, 255, .18)) border-box;
+  }
+  body.w-zima .m-input:focus {
+    background: linear-gradient(rgba(8, 14, 26, .90), rgba(8, 14, 26, .95)) padding-box,
+                linear-gradient(rgba(166, 214, 255, .72), rgba(111, 152, 255, .42)) border-box;
+  }
+  body.w-zima #log-note:not(:empty) {
+    background: #122038;
+    border: 1px solid rgba(186, 224, 255, .32);
+    box-shadow: inset 0 0 18px rgba(196, 230, 255, .12), 0 4px 16px rgba(0, 0, 0, .55);
+  }
+  #gear .crystal { transform-origin: center; transform-box: view-box; }
+  #gear.spin img, #gear.spin .crystal { animation: gear-spin .35s cubic-bezier(.3, .7, .3, 1); }
   @keyframes gear-spin { from { transform: rotate(0); } to { transform: rotate(120deg); } }
   /* prefers-reduced-motion НЕ учитываем: у владельца в Windows анимации выключены
      (ClientAreaAnimation=0), и WebView2 тогда гасил бы вращение, которое он просил. */
@@ -62,7 +167,7 @@
   #antidpi-block summary::-webkit-details-marker { display: none; }
   #antidpi-block summary::after { content: '›'; color: var(--m-dim); font-size: 20px;
     transform: rotate(90deg); display: inline-block; transition: transform .15s; }
-  #antidpi-block[open] summary::after { transform: rotate(270deg); }
+  #antidpi-block details[open] summary::after { transform: rotate(270deg); }
   .antidpi-groups { display: flex; flex-direction: column; padding-left: 8px; }
 
   /* Заголовок экрана: «назад» + название (20). */
@@ -122,8 +227,8 @@
   textarea.m-input:focus { padding: 12px 16px; }
   .divider { background: rgba(255,255,255,.07); }
   #antidpi-block { border-radius: var(--g-radius-card); }
-  #antidpi-block > summary.m-entry { border-bottom: 0; }
-  #antidpi-block[open] > summary.m-entry { border-bottom: 1px solid rgba(255,255,255,.06); }
+  #antidpi-block summary.m-entry { border-bottom: 0; }
+  #antidpi-block details[open] > summary.m-entry { border-bottom: 1px solid rgba(255,255,255,.06); }
   .antidpi-groups { padding-left: 0; }
   .antidpi-groups .m-entry { padding-left: 16px; padding-right: 16px; border-bottom: 1px solid rgba(255,255,255,.06); }
   .antidpi-groups .m-entry:last-child { border-bottom: 0; }
@@ -131,6 +236,11 @@
   .upgrade { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
   .upgrade .t { font-size: var(--m-fs-body-medium); color: #FFFFFF; font-weight: 600; }
   .upgrade .note { text-align: left; }
+  #log-note { position: relative; z-index: 4; }
+  body.w-zima #log-note:not(:empty) { padding: 8px 14px; border-radius: 14px; }
+  @media (max-height: 650px) {
+    body.w-zima #access-form { padding: 10px 12px; }
+  }
 </style>
 </head>
 <body>
@@ -144,7 +254,7 @@
       <div id="access-ask" class="center">
         <button class="m-text-button" id="have-key">Уже есть ключ?</button>
       </div>
-      <div id="access-form" class="hidden">
+      <div id="access-form" class="frost-panel hidden" data-frost="compact">
         <label class="field" for="key-input">Ключ</label>
         <input class="m-input" id="key-input" type="password" autocomplete="off" spellcheck="false">
         <div class="row-buttons" style="margin-top:8px">
@@ -167,13 +277,38 @@
       <button class="m-text-button accent" id="upd-go">Обновить</button>
       <button class="icon-button del" id="upd-x" title="Скрыть до следующей версии">×</button>
     </div>
-    <div class="center"><button class="icon-button" id="gear" title="Настройки"><img src="design/icons/gear.svg" alt="Настройки"></button></div>
+    <div class="center">
+      <button class="icon-button" id="gear" title="Настройки" aria-label="Настройки">
+        <img src="design/icons/gear.svg" alt="">
+        <span class="season-icon spring" aria-hidden="true"><svg viewBox="0 0 40 40"><g fill="#f7fff0" transform="translate(20 20)"><ellipse cy="-10" rx="3.5" ry="8"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(45)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(90)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(135)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(180)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(225)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(270)"/><ellipse cy="-10" rx="3.5" ry="8" transform="rotate(315)"/><circle r="4.5" fill="#ffcb58"/></g></svg></span>
+        <span class="season-icon summer" aria-hidden="true"><svg viewBox="0 0 40 40" fill="#ffe09a"><path d="M26 3C10 10 10 26 26 35 13 34 6 28 6 19S14 4 26 3Z"/><path d="M29 8l1.2 3.2L33.5 12l-3.3 1-1.2 3.1-1-3.1-3-1 3-.8zM34 22l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></span>
+        <span class="season-icon autumn" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 20C8 10 14 6 20 6s12 4 12 14Z" fill="#cf743b" stroke="#ffd6a2" stroke-width="1.5"/><path d="M17 20v10c0 3 6 3 6 0V20" fill="#ffe7bd"/><circle cx="14" cy="15" r="1.5" fill="#ffdfb4"/><circle cx="25" cy="12" r="1.5" fill="#ffdfb4"/></svg></span>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5.56 8.72 A18.32 18.32 0 0 1 31.28 5.56" stroke="#E7F8FF" stroke-opacity=".74" stroke-width=".96"/>
+          <circle cx="10.8" cy="4.4" r=".84" fill="white"/>
+          <circle cx="32.32" cy="7.6" r=".56" fill="#E0F6FF"/>
+          <g class="crystal" stroke="#E6F7FF">
+            <g id="snow-arm">
+              <path d="M20 20 V6.24" stroke-width="1.68"/>
+              <path d="M16.08 9.13 L20 12.71 23.92 9.13" stroke-width="1.44"/>
+            </g>
+            <use href="#snow-arm" transform="rotate(60 20 20)"/>
+            <use href="#snow-arm" transform="rotate(120 20 20)"/>
+            <use href="#snow-arm" transform="rotate(180 20 20)"/>
+            <use href="#snow-arm" transform="rotate(240 20 20)"/>
+            <use href="#snow-arm" transform="rotate(300 20 20)"/>
+            <path d="M20 16 L23.46 18 V22 L20 24 16.54 22 V18 Z" stroke="#ABDFFF" stroke-width="1.12"/>
+            <circle cx="20" cy="20" r="1.72" fill="white" stroke="none"/>
+          </g>
+        </svg>
+      </button>
+    </div>
   </section>
 
   <!-- Настройки -->
   <section class="screen hidden" id="scr-settings">
     <div class="head"><button class="icon-button" data-back><img src="design/icons/back.svg" alt="Назад"></button><h2>Настройки</h2></div>
-    <div class="g-card">
+    <div class="g-card" data-frost="full">
       <div class="m-entry" data-go="hashes" style="display:none">
         <img src="design/icons/link.svg" alt="">
         <div class="texts"><div class="title">Обход белых списков</div>
@@ -198,14 +333,14 @@
     <div class="grow"></div>
     <!-- «Повысить до Премиума» — только на тарифе «Базовый» (решение владельца
          16.10): ссылку на бота считает Go (upgrade:open), ключ сюда не идёт. -->
-    <div class="g-card upgrade hidden" id="upgrade">
+    <div class="g-card upgrade hidden" id="upgrade" data-frost="compact">
       <div class="t">Тариф «Базовый»</div>
       <div class="note">Белый режим, комнаты DION и личная поддержка — на Премиуме.</div>
       <button class="m-button" id="upgrade-go">Повысить до Премиума</button>
     </div>
     <!-- Ручная капча VK (решение владельца 18.10): служба просит человека,
          по кнопке открывается окно с капчей (Go: captcha:solve). -->
-    <div class="g-card upgrade hidden" id="captcha-card">
+    <div class="g-card upgrade hidden" id="captcha-card" data-frost="compact">
       <div class="t">VK просит проверку</div>
       <div class="note">Проверка VK пока недоступна в версии для Linux.</div>
       <button class="m-button" id="captcha-go" disabled>Пока недоступно</button>
@@ -258,7 +393,7 @@
     <div class="head"><button class="icon-button" data-back><img src="design/icons/back.svg" alt="Назад"></button><h2>Выбор программы</h2></div>
     <input class="m-input" id="apps-search" type="text" placeholder="Поиск по названию" spellcheck="false">
     <div class="note" id="apps-pick-note">загружаю…</div>
-    <div id="apps-pick-list" class="g-card"></div>
+    <div class="g-card frost-list-card" data-frost="full"><div id="apps-pick-list" class="frost-list-body"></div></div>
   </section>
 
   <!-- Обход белых списков -->
@@ -291,10 +426,10 @@
     <div class="divider"></div>
     <div class="row-buttons"><button class="m-text-button" id="hash-check">Проверить все</button></div>
     <div class="note" id="hash-check-note"></div>
-    <div id="hash-list" class="g-card"></div>
+    <div class="g-card frost-list-card" data-frost="compact-nocap"><div id="hash-list" class="frost-list-body"></div></div>
     </div>
     <div class="divider" id="blk-div"></div>
-    <div class="blk" id="blk-dion">
+    <div class="blk frost-panel" id="blk-dion" data-frost="compact">
     <div class="m-entry" style="cursor:default">
       <div class="texts"><div class="title" id="dion-title">Комнаты DION</div>
         <div class="hint" id="dion-count"></div></div>
@@ -311,18 +446,20 @@
     </ol>
     <div class="note bad" id="dion-note"></div>
     <div class="note" id="dion-check-note"></div>
-    <div id="dion-list" class="g-card"></div>
+    <div class="g-card frost-list-card" data-frost="compact-nocap"><div id="dion-list" class="frost-list-body"></div></div>
     </div>
   </section>
 
   <!-- Прямые домены / белый режим -->
   <section class="screen hidden" id="scr-direct">
     <div class="head"><button class="icon-button" data-back><img src="design/icons/back.svg" alt="Назад"></button><h2>Режимы туннеля</h2></div>
-    <div class="m-entry" style="cursor:default">
-      <div class="texts"><div class="title" id="mode-title">Чёрный режим</div>
-        <div class="hint" id="mode-hint"></div></div>
-      <!-- На тарифе «Базовый» белого режима нет — переключатель скрыт (16.10) -->
-      <label class="switch hidden" id="white-switch" title="Выключено — чёрный режим, включено — белый"><input type="checkbox" id="white"><span></span></label>
+    <div id="direct-mode-card" class="frost-panel" data-frost="compact-nocap">
+      <div class="m-entry" style="cursor:default">
+        <div class="texts"><div class="title" id="mode-title">Чёрный режим</div>
+          <div class="hint" id="mode-hint"></div></div>
+        <!-- На тарифе «Базовый» белого режима нет — переключатель скрыт (16.10) -->
+        <label class="switch hidden" id="white-switch" title="Выключено — чёрный режим, включено — белый"><input type="checkbox" id="white"><span></span></label>
+      </div>
     </div>
     <div class="note" id="white-note"></div>
     <!-- Обход DPI-блокировок — только в чёрном режиме (решение владельца
@@ -330,37 +467,39 @@
          через провайдера, там его и режут по DPI; белый и так через
          ВК-релей, провайдер его не видит. Без выбора техники обхода —
          только группы сайтов, как в панели роутера. -->
-    <details id="antidpi-block" class="g-card">
-      <summary class="m-entry" style="cursor:pointer;padding-left:16px;padding-right:16px">
-        <div class="texts"><div class="title">Обход блокировок</div>
-          <div class="hint">YouTube, Discord и другое — без замедления провайдером</div></div>
-      </summary>
-      <div class="antidpi-groups">
-        <div class="m-entry" style="cursor:default">
-          <div class="texts"><div class="title">YouTube</div></div>
-          <label class="switch"><input type="checkbox" id="antidpi-youtube"><span></span></label>
+    <div id="antidpi-block" class="g-card" data-frost="compact">
+      <details class="antidpi-details">
+        <summary class="m-entry" style="cursor:pointer;padding-left:16px;padding-right:16px">
+          <div class="texts"><div class="title">Обход блокировок</div>
+            <div class="hint">YouTube, Discord и другое — без замедления провайдером</div></div>
+        </summary>
+        <div class="antidpi-groups">
+          <div class="m-entry" style="cursor:default">
+            <div class="texts"><div class="title">YouTube</div></div>
+            <label class="switch"><input type="checkbox" id="antidpi-youtube"><span></span></label>
+          </div>
+          <div class="m-entry" style="cursor:default">
+            <div class="texts"><div class="title">Discord</div></div>
+            <label class="switch"><input type="checkbox" id="antidpi-discord"><span></span></label>
+          </div>
+          <div class="m-entry" style="cursor:default">
+            <div class="texts"><div class="title">Соцсети</div>
+              <div class="hint">Facebook, Threads, Messenger</div></div>
+            <label class="switch"><input type="checkbox" id="antidpi-social"><span></span></label>
+          </div>
+          <div class="m-entry" style="cursor:default">
+            <div class="texts"><div class="title">Спидтесты и CDN</div>
+              <div class="hint">Speedtest, Cloudflare и другие сети доставки контента</div></div>
+            <label class="switch"><input type="checkbox" id="antidpi-cloudflare"><span></span></label>
+          </div>
+          <div class="m-entry" style="cursor:default">
+            <div class="texts"><div class="title">Остальное</div>
+              <div class="hint">kino.pub, Linktree</div></div>
+            <label class="switch"><input type="checkbox" id="antidpi-other"><span></span></label>
+          </div>
         </div>
-        <div class="m-entry" style="cursor:default">
-          <div class="texts"><div class="title">Discord</div></div>
-          <label class="switch"><input type="checkbox" id="antidpi-discord"><span></span></label>
-        </div>
-        <div class="m-entry" style="cursor:default">
-          <div class="texts"><div class="title">Соцсети</div>
-            <div class="hint">Facebook, Threads, Messenger</div></div>
-          <label class="switch"><input type="checkbox" id="antidpi-social"><span></span></label>
-        </div>
-        <div class="m-entry" style="cursor:default">
-          <div class="texts"><div class="title">Спидтесты и CDN</div>
-            <div class="hint">Speedtest, Cloudflare и другие сети доставки контента</div></div>
-          <label class="switch"><input type="checkbox" id="antidpi-cloudflare"><span></span></label>
-        </div>
-        <div class="m-entry" style="cursor:default">
-          <div class="texts"><div class="title">Остальное</div>
-            <div class="hint">kino.pub, Linktree</div></div>
-          <label class="switch"><input type="checkbox" id="antidpi-other"><span></span></label>
-        </div>
-      </div>
-    </details>
+      </details>
+    </div>
     <!-- Приложения в туннель — только в чёрном режиме (решение владельца
          27.10.2026): весь трафик выбранных программ идёт через Meridian,
          остальное напрямую. Применяется со следующего подключения. -->
@@ -369,7 +508,7 @@
         <div class="texts"><div class="title">Приложения в туннель</div>
           <div class="hint">весь трафик выбранных программ — через Meridian, остальное напрямую</div></div>
       </div>
-      <div id="apps-list" class="g-card"></div>
+      <div class="g-card frost-list-card" data-frost="compact-nocap"><div id="apps-list" class="frost-list-body"></div></div>
       <div class="row-buttons">
         <button class="m-text-button" id="apps-pick">Выбрать из установленных</button>
         <button class="m-text-button" id="apps-exe">Указать .exe</button>
@@ -379,7 +518,7 @@
     <!-- Свой список прямых доменов — только в чёрном режиме (белый обходится
          встроенным списком RU-адресов, решение владельца 27.09: свой список
          клиентам не нужен, скрыт). -->
-    <div id="direct-list-block">
+    <div id="direct-list-block" class="frost-panel" data-frost="full">
       <div>
         <label class="field" for="direct-input" id="list-label"></label>
         <textarea class="m-input" id="direct-input" spellcheck="false"></textarea>
@@ -392,6 +531,7 @@
     </div>
   </section>
 
+<script src="design/season.js"></script>
 <script src="design/planet.js"></script>
 <script type="module">
   import * as wails from "/wails/runtime.js";
@@ -417,8 +557,113 @@
   });
   $('hide').addEventListener('click', () => wails.Events.Emit('tray:hide-window'));
 
+  // --- зимнее «замёрзшее стекло» (эталон: веб-панель роутера 7.96.14) ---
+  // Статический SVG-слой: фиксированный нерастягиваемый паттерн 220x220 +
+  // 4 угловых морозных узора 78x78 + тонкая верхняя наледь на главных карточках.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let frostUid = 0;
+  function svgEl(tag, attrs, parent) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function makeFrostGlass(compact) {
+    frostUid++;
+    const fid = 'wfN' + frostUid, pid = 'wfP' + frostUid;
+    const box = document.createElement('div');
+    box.className = 'w-frost';
+    box.setAttribute('aria-hidden', 'true');
+
+    const svg = svgEl('svg', { class: 'w-frost-tex', width: '100%', height: '100%' }, box);
+    const defs = svgEl('defs', {}, svg);
+    const flt = svgEl('filter', { id: fid, x: '0', y: '0', width: '220', height: '220', filterUnits: 'userSpaceOnUse' }, defs);
+    svgEl('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.042', numOctaves: '3', seed: String(17 + frostUid * 13), result: 'n' }, flt);
+    svgEl('feColorMatrix', { type: 'matrix', values: '0 0 0 0 0.86  0 0 0 0 0.94  0 0 0 0 1  0 0 0 0.48 -0.14', in: 'n' }, flt);
+    const pat = svgEl('pattern', { id: pid, width: '220', height: '220', patternUnits: 'userSpaceOnUse' }, defs);
+    svgEl('rect', { x: '0', y: '0', width: '220', height: '220', filter: 'url(#' + fid + ')' }, pat);
+    svgEl('rect', { x: '0', y: '0', width: '100%', height: '100%', fill: 'url(#' + pid + ')', opacity: compact ? '0.78' : '0.86' }, svg);
+
+    const frondD = compact
+      ? 'M0,0 Q22,12 44,34 M12,7 L22,2 M24,16 L36,12 M32,24 L26,35 M12,18 Q15,28 8,40'
+      : 'M0,0 Q30,16 58,52 M12,7 L24,2 M24,15 L38,11 M35,26 L50,23 M44,38 L37,50 M16,20 Q20,34 10,50 M18,32 L29,36';
+    for (const c of ['w-c-tl', 'w-c-tr', 'w-c-bl', 'w-c-br']) {
+      const cs = svgEl('svg', { viewBox: '0 0 78 78', class: 'w-corner ' + c }, box);
+      svgEl('path', { d: frondD, fill: 'none', stroke: '#dcf0ff', 'stroke-width': '1.0', 'stroke-linecap': 'round' }, cs);
+    }
+    return box;
+  }
+  function makeCluster(side, dense) {
+    frostUid++;
+    const gradId = 'wCapG' + frostUid;
+    const W = dense ? 140 : 108;
+    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' 22', preserveAspectRatio: side === 'l' ? 'xMinYMin meet' : 'xMaxYMin meet' });
+    const defs = svgEl('defs', {}, svg);
+    const lg = svgEl('linearGradient', { id: gradId, x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.94' }, lg);
+    svgEl('stop', { offset: '55%', 'stop-color': '#c2e0ff', 'stop-opacity': '0.74' }, lg);
+    svgEl('stop', { offset: '100%', 'stop-color': '#6fa6e8', 'stop-opacity': '0.22' }, lg);
+
+    const drift = side === 'l'
+      ? (dense
+        ? 'M4,2.2 C26,0.2 58,0.4 88,2.1 C106,3.1 122,2.2 134,3.3 C118,6.2 92,5.3 66,6.6 C40,7.6 18,5.4 4,3.6 Z'
+        : 'M4,2.3 C24,0.6 52,0.8 78,2.2 C92,2.9 100,2.7 104,3.5 C88,5.8 64,5.2 42,6.2 C22,6.9 12,4.9 4,3.5 Z')
+      : (dense
+        ? 'M6,3.2 C20,2.1 38,0.5 68,0.4 C96,0.3 122,1.6 136,3.4 C120,5.8 96,5.6 70,6.6 C44,7.5 22,5.5 6,3.8 Z'
+        : 'M4,3.3 C16,2.2 34,0.8 58,0.7 C82,0.6 96,1.8 104,3.4 C90,5.6 68,5.3 46,6.2 C26,6.8 14,5.0 4,3.7 Z');
+    const icicles = side === 'l'
+      ? (dense
+        ? [[22,1.6,11],[35,1.2,7],[49,2.1,15],[64,1.5,10],[80,1.9,13],[96,1.3,8],[114,1.5,10]]
+        : [[20,1.5,10],[38,1.9,13],[58,1.4,8],[78,1.6,10]])
+      : (dense
+        ? [[24,1.4,9],[42,2.0,14],[58,1.4,8],[74,2.2,15],[92,1.6,11],[110,1.8,13],[124,1.2,7]]
+        : [[24,1.5,9],[46,2.0,13],[68,1.5,9],[88,1.7,11]]);
+    let facD = '', glD = '';
+    for (const [x, w, ln] of icicles) {
+      const y0 = 3.8, tx = x + w * 0.18, ty = y0 + ln;
+      facD += 'M' + (x - w).toFixed(1) + ',' + y0 + 'L' + (x + w).toFixed(1) + ',' + y0 + 'L' + tx.toFixed(1) + ',' + ty.toFixed(1) + 'Z';
+      glD += 'M' + (x - w).toFixed(1) + ',' + y0 + 'L' + (x + 0.18 * w).toFixed(1) + ',' + (y0 + 1.1) + 'L' + tx.toFixed(1) + ',' + ty.toFixed(1) + 'Z';
+    }
+    svgEl('path', { d: facD, fill: '#6fa6e8', opacity: '0.72' }, svg);
+    svgEl('path', { d: glD, fill: '#f4f8ff', opacity: '0.88' }, svg);
+    svgEl('path', { d: drift, fill: 'url(#' + gradId + ')' }, svg);
+    svgEl('path', { d: drift, fill: 'none', stroke: '#ffffff', 'stroke-width': '0.8', opacity: '0.80' }, svg);
+    return svg;
+  }
+  function makeCap(dense) {
+    const wrap = document.createElement('div');
+    wrap.className = 'w-cap';
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(makeCluster('l', dense));
+    wrap.appendChild(makeCluster('r', dense));
+    return wrap;
+  }
+  function syncWinterFrost(winter) {
+    if (document.body) document.body.classList.toggle('w-zima', winter);
+    if (!document.createElementNS) return;
+    for (const el of document.querySelectorAll('[data-frost]')) {
+      if (winter) {
+        if (el.dataset.wfrost === '1') continue;
+        const kind = el.dataset.frost || 'compact';
+        const compact = kind !== 'full';
+        el.insertBefore(makeFrostGlass(compact), el.firstChild || null);
+        if (kind !== 'compact-nocap') el.appendChild(makeCap(kind === 'full'));
+        el.dataset.wfrost = '1';
+      } else if (el.dataset.wfrost === '1') {
+        for (const n of Array.from(el.children || [])) {
+          if (n.classList && (n.classList.contains('w-frost') || n.classList.contains('w-cap'))) n.remove();
+        }
+        el.dataset.wfrost = '';
+      }
+    }
+  }
+
   // --- планета — она же кнопка ---
-  const planet = new MeridianPlanet($('planet'), 220);
+  const planet = new MeridianPlanet($('planet'), 220, (winter, season) => {
+    for (const name of ['winter','spring','summer','autumn']) $('gear').classList.toggle(name, season === name);
+    if (document.body) document.body.dataset.season = season;
+    syncWinterFrost(!!winter);
+  });
   let S = { state: 'disconnected', has_key: false };
   $('planet').addEventListener('click', (ev) => {
     if (!planet.enabled || !planet.hit(ev)) return;
@@ -609,6 +854,8 @@
   // --- отрисовка по состоянию из Go (единственный источник) ---
   const PLANET = { disconnected: 'off', error: 'off', connecting: 'busy', connected: 'connected' };
   function render(s) {
+    const season = ['winter','spring','summer','autumn'].includes(s.season) ? s.season : 'auto';
+    planet.setSeason(season);
     S = s;
     planet.setState(PLANET[s.state] || 'off');
     planet.setEnabled(!!s.has_key);
